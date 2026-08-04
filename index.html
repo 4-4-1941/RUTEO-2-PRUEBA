@@ -28,23 +28,6 @@
     #pdfWrap canvas{width:100%;height:auto;border:1px solid #e2e8f0;border-radius:8px}
   </style>
 </head>
-  <script>
-document.getElementById('btnGps').addEventListener('click', startGps);
-document.getElementById('btnRuta').addEventListener('click', calcRoute);
-document.getElementById('btnExport').addEventListener('click', exportCsv);
-document.getElementById('btnReset').addEventListener('click', resetAll);
-document.getElementById('closeModal').addEventListener('click', () => {
-  document.getElementById('modal').style.display = 'none';
-  document.getElementById('pdfWrap').innerHTML = '';
-});
-
-document.getElementById('modal').addEventListener('click', e => {
-  if(e.target.id === 'modal'){
-    e.currentTarget.style.display = 'none';
-    document.getElementById('pdfWrap').innerHTML = '';
-  }
-});
-  </script>
 <body>
 
 <div id="top">
@@ -82,6 +65,7 @@ document.getElementById('modal').addEventListener('click', e => {
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
 let map, points=[], routeOrder=[], currentPos=null, gpsMarker=null, visited={}, pointLayers={}, pdfBlobs={};
 
 function el(id){ return document.getElementById(id); }
@@ -91,32 +75,6 @@ function hav(a,b,c,d){ const R=6371, toRad=x=>x*Math.PI/180, dLat=toRad(c-a), dL
 function initMap(){
   map = L.map('map').setView([14.6349,-90.5069],7);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
-}
-
-function redraw(){
-  Object.values(pointLayers).forEach(layer=>layer.remove());
-  pointLayers={};
-
-  if(window._routeLine){ window._routeLine.remove(); window._routeLine=null; }
-
-  const line=[];
-  (routeOrder.length ? routeOrder : points).forEach((p, i) => {
-    const done = !!visited[p.id];
-    const c = done ? '#16a34a' : '#dc2626';
-    const m = L.circleMarker([p.lat,p.lng],{radius:9,color:c,fillColor:c,fillOpacity:1}).addTo(map);
-    m.bindPopup(`<b>${p.name}</b><br>${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}<br><button onclick="openPdfFor('${p.pdfKey || p.name}')">Ver croquis</button>`);
-    pointLayers[p.id]=m;
-    line.push([p.lat,p.lng]);
-  });
-
-  if(line.length > 1){
-    window._routeLine = L.polyline(line,{color:'#2563eb',weight:4}).addTo(map);
-    map.fitBounds(window._routeLine.getBounds().pad(0.2));
-  }else if(line.length===1){
-    map.setView(line[0],14);
-  }
-
-  renderList();
 }
 
 function renderList(){
@@ -147,6 +105,31 @@ function renderList(){
   });
 }
 
+function redraw(){
+  Object.values(pointLayers).forEach(layer=>layer.remove());
+  pointLayers={};
+  if(window._routeLine){ window._routeLine.remove(); window._routeLine=null; }
+
+  const line=[];
+  (routeOrder.length ? routeOrder : points).forEach(p => {
+    const done = !!visited[p.id];
+    const c = done ? '#16a34a' : '#dc2626';
+    const m = L.circleMarker([p.lat,p.lng],{radius:9,color:c,fillColor:c,fillOpacity:1}).addTo(map);
+    m.bindPopup(`<b>${p.name}</b><br>${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}<br><button onclick="openPdfFor('${p.pdfKey || p.name}')">Ver croquis</button>`);
+    pointLayers[p.id]=m;
+    line.push([p.lat,p.lng]);
+  });
+
+  if(line.length > 1){
+    window._routeLine = L.polyline(line,{color:'#2563eb',weight:4}).addTo(map);
+    map.fitBounds(window._routeLine.getBounds().pad(0.2));
+  }else if(line.length===1){
+    map.setView(line[0],14);
+  }
+
+  renderList();
+}
+
 function focusPoint(id){
   const p = points.find(x=>x.id===id);
   if(p){ map.setView([p.lat,p.lng],17); pointLayers[id]?.openPopup(); }
@@ -175,10 +158,12 @@ function startGps(){
 function calcRoute(){
   if(!currentPos){ setStatus('Activa el GPS primero.'); return; }
   if(!points.length){ setStatus('No hay puntos cargados.'); return; }
+
   const remaining = points.slice();
   routeOrder = [];
   let cursor = {lat: currentPos.lat, lng: currentPos.lng};
   let total = 0;
+
   while(remaining.length){
     remaining.sort((a,b)=>hav(cursor.lat,cursor.lng,a.lat,a.lng)-hav(cursor.lat,cursor.lng,b.lat,b.lng));
     const next = remaining.shift();
@@ -186,6 +171,7 @@ function calcRoute(){
     routeOrder.push(next);
     cursor = {lat: next.lat, lng: next.lng};
   }
+
   el('totalKm').textContent = total.toFixed(2);
   el('totalMin').textContent = Math.round((total*1000)/80);
   setStatus('Ruta optimizada por cercanía local.');
@@ -195,6 +181,7 @@ function calcRoute(){
 function exportCsv(){
   const src = routeOrder.length ? routeOrder : points;
   if(!src.length){ setStatus('No hay datos para exportar.'); return; }
+
   const rows = [['orden','nombre_punto','latitud','longitud','estado']];
   src.forEach((p,i)=>rows.push([i+1,p.name,p.lat,p.lng,visited[p.id] ? 'visitado' : 'pendiente']));
   const csv = rows.map(r => r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('
@@ -237,6 +224,7 @@ async function openPdfFor(key){
     try{
       const typedarray = new Uint8Array(this.result);
       const pdf = await pdfjsLib.getDocument(typedarray).promise;
+
       for(let i = 1; i <= pdf.numPages; i++){
         const page = await pdf.getPage(i);
         const viewport = page.getViewport({ scale: 1.4 });
@@ -253,104 +241,118 @@ async function openPdfFor(key){
   };
   reader.readAsArrayBuffer(blob);
 }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://unpkg.com/shpjs@latest/dist/shp.min.js"></script>
+
+<script>
+async function loadCsv(file){
+  const text = await file.text();
+  const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
+
+  points = parsed.data.map((r, i) => ({
+    id: String(i + 1),
+    name: r.name || r.nombre || `Punto ${i + 1}`,
+    lat: parseFloat(r.lat || r.latitude || r.latitud),
+    lng: parseFloat(r.lng || r.lon || r.long || r.longitude || r.longitud),
+    pdfKey: r.pdf || r.croquis || ''
+  })).filter(p => isFinite(p.lat) && isFinite(p.lng));
+
+  setStatus(`CSV cargado: ${points.length} puntos.`);
+  redraw();
+}
+
+async function loadZip(file){
+  const buf = await file.arrayBuffer();
+
+  let data;
+  try{
+    data = await shp(buf);
+  }catch(e){
+    const zip = await JSZip.loadAsync(buf);
+    let shpFile = null, dbfFile = null, shxFile = null;
+
+    zip.forEach((path, f) => {
+      const p = path.toLowerCase();
+      if(p.endsWith('.shp')) shpFile = f;
+      if(p.endsWith('.dbf')) dbfFile = f;
+      if(p.endsWith('.shx')) shxFile = f;
+    });
+
+    if(!shpFile) throw new Error('No se encontró .shp en el ZIP');
+
+    data = await shp({
+      shp: await shpFile.async('arraybuffer'),
+      dbf: dbfFile ? await dbfFile.async('arraybuffer') : null,
+      shx: shxFile ? await shxFile.async('arraybuffer') : null
+    });
+  }
+
+  const feats = Array.isArray(data) ? data : [data];
+  let out = [];
+
+  feats.forEach(layer => {
+    if(layer && layer.type === 'FeatureCollection') out.push(...layer.features);
+    else if(layer && layer.features) out.push(...layer.features);
+    else if(layer && layer.type === 'Feature') out.push(layer);
+  });
+
+  points = out.map((f, i) => {
+    const c = f.geometry && f.geometry.type === 'Point' ? f.geometry.coordinates : null;
+    const name = f.properties?.name || f.properties?.nombre || f.properties?.NOMBRE || f.properties?.id || `Punto ${i + 1}`;
+    return { id: String(i + 1), name, lat: c ? c[1] : NaN, lng: c ? c[0] : NaN, pdfKey: name };
+  }).filter(p => isFinite(p.lat) && isFinite(p.lng));
+
+  setStatus(`Shapefile cargado: ${points.length} puntos.`);
+  redraw();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const inputZip = document.getElementById('inputZip');
+  const inputPdf = document.getElementById('inputPdf');
+  const btnGps = document.getElementById('btnGps');
+  const btnRuta = document.getElementById('btnRuta');
+  const btnExport = document.getElementById('btnExport');
+  const btnReset = document.getElementById('btnReset');
+  const closeModal = document.getElementById('closeModal');
+  const modal = document.getElementById('modal');
+
+  if (inputZip) {
+    inputZip.addEventListener('change', e => {
+      const f = e.target.files[0];
+      if(!f) return;
+      const ext = f.name.toLowerCase();
+      if(ext.endsWith('.csv')) loadCsv(f);
+      else if(ext.endsWith('.zip')) loadZip(f);
+      else setStatus('Sube un CSV o ZIP válido.');
+    });
+  }
+
+  if (inputPdf) {
+    inputPdf.addEventListener('change', e => handlePdfFiles(e.target.files));
+  }
+
+  if (btnGps) btnGps.addEventListener('click', startGps);
+  if (btnRuta) btnRuta.addEventListener('click', calcRoute);
+  if (btnExport) btnExport.addEventListener('click', exportCsv);
+  if (btnReset) btnReset.addEventListener('click', resetAll);
+
+  if (closeModal) closeModal.addEventListener('click', () => {
+    modal.style.display = 'none';
+    document.getElementById('pdfWrap').innerHTML = '';
+  });
+
+  if (modal) modal.addEventListener('click', e => {
+    if (e.target.id === 'modal') {
+      modal.style.display = 'none';
+      document.getElementById('pdfWrap').innerHTML = '';
+    }
+  });
+
+  initMap();
+  setStatus('Listo. Sube ZIP/CSV y PDFs.');
+});
 </script>
 </body>
 </html>
-<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-<script src="https://unpkg.com/shpjs@latest/dist/shp.min.js"></script>
-
-<script>
-async function loadZip(file){
-  const buf = await file.arrayBuffer();
-
-  let data;
-  try{
-    data = await shp(buf);
-  }catch(e){
-    const zip = await JSZip.loadAsync(buf);
-    let shpFile = null, dbfFile = null, shxFile = null;
-
-    zip.forEach((path, f) => {
-      const p = path.toLowerCase();
-      if(p.endsWith('.shp')) shpFile = f;
-      if(p.endsWith('.dbf')) dbfFile = f;
-      if(p.endsWith('.shx')) shxFile = f;
-    });
-
-    if(!shpFile) throw new Error('No se encontró .shp en el ZIP');
-
-    data = await shp({
-      shp: await shpFile.async('arraybuffer'),
-      dbf: dbfFile ? await dbfFile.async('arraybuffer') : null,
-      shx: shxFile ? await shxFile.async('arraybuffer') : null
-    });
-  }
-
-  const feats = Array.isArray(data) ? data : [data];
-  let out = [];
-
-  feats.forEach(layer => {
-    if(layer && layer.type === 'FeatureCollection') out.push(...layer.features);
-    else if(layer && layer.features) out.push(...layer.features);
-    else if(layer && layer.type === 'Feature') out.push(layer);
-  });
-
-  points = out.map((f, i) => {
-    const c = f.geometry && f.geometry.type === 'Point' ? f.geometry.coordinates : null;
-    const name = f.properties?.name || f.properties?.nombre || f.properties?.NOMBRE || f.properties?.id || `Punto ${i + 1}`;
-    return { id: String(i + 1), name, lat: c ? c[1] : NaN, lng: c ? c[0] : NaN, pdfKey: name };
-  }).filter(p => isFinite(p.lat) && isFinite(p.lng));
-
-  setStatus(`Shapefile cargado: ${points.length} puntos.`);
-  redraw();
-}
-</script>
-<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-<script src="https://unpkg.com/shpjs@latest/dist/shp.min.js"></script>
-
-<script>
-async function loadZip(file){
-  const buf = await file.arrayBuffer();
-
-  let data;
-  try{
-    data = await shp(buf);
-  }catch(e){
-    const zip = await JSZip.loadAsync(buf);
-    let shpFile = null, dbfFile = null, shxFile = null;
-
-    zip.forEach((path, f) => {
-      const p = path.toLowerCase();
-      if(p.endsWith('.shp')) shpFile = f;
-      if(p.endsWith('.dbf')) dbfFile = f;
-      if(p.endsWith('.shx')) shxFile = f;
-    });
-
-    if(!shpFile) throw new Error('No se encontró .shp en el ZIP');
-
-    data = await shp({
-      shp: await shpFile.async('arraybuffer'),
-      dbf: dbfFile ? await dbfFile.async('arraybuffer') : null,
-      shx: shxFile ? await shxFile.async('arraybuffer') : null
-    });
-  }
-
-  const feats = Array.isArray(data) ? data : [data];
-  let out = [];
-
-  feats.forEach(layer => {
-    if(layer && layer.type === 'FeatureCollection') out.push(...layer.features);
-    else if(layer && layer.features) out.push(...layer.features);
-    else if(layer && layer.type === 'Feature') out.push(layer);
-  });
-
-  points = out.map((f, i) => {
-    const c = f.geometry && f.geometry.type === 'Point' ? f.geometry.coordinates : null;
-    const name = f.properties?.name || f.properties?.nombre || f.properties?.NOMBRE || f.properties?.id || `Punto ${i + 1}`;
-    return { id: String(i + 1), name, lat: c ? c[1] : NaN, lng: c ? c[0] : NaN, pdfKey: name };
-  }).filter(p => isFinite(p.lat) && isFinite(p.lng));
-
-  setStatus(`Shapefile cargado: ${points.length} puntos.`);
-  redraw();
-}
-</script>
