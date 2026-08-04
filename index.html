@@ -1,381 +1,272 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Ruteo Campo - INEI</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
-    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Segoe UI', sans-serif; background: #1a1a1a; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
-        #map { flex: 1; width: 100%; z-index: 0; }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Ruteo epidemiológico en campo</title>
 
-        .floating-btn {
-            position: fixed; width: 56px; height: 56px; border-radius: 50%; border: none;
-            color: white; font-size: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-            z-index: 999; cursor: pointer; display: flex; align-items: center; justify-content: center;
-            transition: 0.2s; touch-action: manipulation;
-        }
-        .floating-btn:active { transform: scale(0.9); }
-        .gps-btn { bottom: 150px; right: 16px; background: #007bff; }
-        .optimize-btn { bottom: 220px; right: 16px; background: #f39c12; }
-        .export-btn { bottom: 150px; left: 16px; background: #28a745; }
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
-        .data-panel {
-            position: absolute; top: 10px; left: 10px; right: 10px;
-            background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.4);
-            z-index: 1000; padding: 12px; max-height: 45vh; overflow-y: auto;
-            display: flex; flex-direction: column; gap: 8px;
-        }
-        .data-panel textarea {
-            width: 100%; height: 80px; padding: 8px; border: 1px solid #ccc;
-            border-radius: 8px; font-size: 0.8rem; font-family: monospace;
-        }
-        .data-panel .acciones { display: flex; gap: 8px; flex-wrap: wrap; }
-        .data-panel .acciones button {
-            background: #007bff; color: white; border: none; padding: 8px 16px;
-            border-radius: 20px; cursor: pointer; font-weight: bold;
-        }
-        .data-panel .acciones button.verde { background: #27ae60; }
-        .data-panel .acciones button.naranja { background: #f39c12; }
-        .data-panel .mensaje { color: #e67e22; font-size: 0.8rem; }
+<style>
+  html, body {
+    height: 100%;
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f4f7fb;
+  }
 
-        .list-panel {
-            position: absolute; bottom: 80px; left: 10px; right: 10px;
-            background: white; border-radius: 12px; box-shadow: 0 -4px 20px rgba(0,0,0,0.3);
-            z-index: 1000; padding: 12px; max-height: 35vh; overflow-y: auto;
-            display: none; flex-direction: column; gap: 6px;
-        }
-        .list-panel.active { display: flex; }
-        .list-panel .item {
-            display: flex; justify-content: space-between; align-items: center;
-            padding: 6px 12px; background: #f8f9fa; border-radius: 6px;
-            border-left: 4px solid #e74c3c; font-size: 0.85rem;
-        }
-        .list-panel .item.visitado { border-left-color: #2ecc71; }
-        .list-panel .item button { background: #27ae60; color: white; border: none; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; }
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
 
-        .route-summary {
-            background: #eaf2f8; padding: 8px; border-radius: 8px;
-            display: none; justify-content: space-between; font-size: 0.8rem;
-        }
-        .leaflet-routing-container { display: none !important; }
-        .popup-pdf-btn { background: #8e44ad; color: white; border: none; padding: 5px 12px; border-radius: 20px; cursor: pointer; width: 100%; margin-top: 5px; }
+  header {
+    background: #123a5a;
+    color: white;
+    padding: 10px 12px;
+    font-size: 16px;
+    font-weight: 700;
+  }
 
-        .pdf-modal {
-            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.8); z-index: 2000; justify-content: center; align-items: center;
-            padding: 20px;
-        }
-        .pdf-modal.active { display: flex; }
-        .pdf-modal .pdf-container {
-            background: white; border-radius: 12px; width: 100%; max-width: 600px;
-            max-height: 90vh; overflow-y: auto; padding: 16px;
-            position: relative;
-        }
-        .pdf-modal .close-pdf { float: right; background: #e74c3c; color: white; border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 18px; cursor: pointer; }
-        .pdf-modal canvas { width: 100% !important; height: auto !important; }
-        .pdf-modal .pdf-controls { display: flex; justify-content: space-between; margin-top: 10px; }
-        .pdf-modal .pdf-controls button { background: #007bff; color: white; border: none; padding: 8px 16px; border-radius: 20px; cursor: pointer; }
-        .pdf-modal .pdf-controls button:disabled { opacity: 0.5; }
-    </style>
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px;
+    background: #eaf0f6;
+  }
+
+  button, .filebtn {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  button {
+    background: #1f6feb;
+    color: white;
+  }
+
+  button.secondary { background: #2f855a; }
+  button.warn { background: #d97706; }
+  button.gray { background: #64748b; }
+
+  .filebtn {
+    background: #0f766e;
+    color: white;
+    display: inline-block;
+  }
+
+  .filebtn input {
+    display: none;
+  }
+
+  #status {
+    padding: 10px 12px;
+    background: white;
+    color: #1f2937;
+    border-top: 1px solid #dbe3ea;
+    border-bottom: 1px solid #dbe3ea;
+    min-height: 20px;
+  }
+
+  #main {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  #map {
+    flex: 1;
+    min-height: 45vh;
+  }
+
+  #side {
+    width: 360px;
+    max-width: 100%;
+    background: white;
+    border-left: 1px solid #dbe3ea;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #summary {
+    padding: 10px 12px;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  #list {
+    overflow: auto;
+    padding: 8px;
+  }
+
+  .item {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 8px;
+    background: #fafafa;
+  }
+
+  .item.done {
+    background: #ecfdf5;
+  }
+
+  .item h4 {
+    margin: 0 0 6px 0;
+    font-size: 15px;
+  }
+
+  .item p {
+    margin: 0 0 8px 0;
+    font-size: 13px;
+    color: #374151;
+  }
+
+  .row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .small {
+    padding: 8px 10px;
+    font-size: 13px;
+    border-radius: 9px;
+  }
+
+  #modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    padding: 14px;
+  }
+
+  #modalContent {
+    background: white;
+    width: min(95vw, 1100px);
+    height: min(92vh, 900px);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  #modalBar {
+    padding: 10px;
+    background: #123a5a;
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #pdfWrap {
+    flex: 1;
+    overflow: auto;
+    background: #333;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 10px;
+  }
+
+  canvas {
+    max-width: 100%;
+    height: auto;
+    background: white;
+    margin-bottom: 12px;
+  }
+
+  .legend {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    margin-top: 6px;
+  }
+
+  .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+
+  .blue { background: #2563eb; }
+  .red { background: #dc2626; }
+  .green { background: #16a34a; }
+
+  @media (max-width: 900px) {
+    #main { flex-direction: column; }
+    #side {
+      width: 100%;
+      height: 42vh;
+      border-left: none;
+      border-top: 1px solid #dbe3ea;
+    }
+    #map { height: 58vh; }
+  }
+</style>
 </head>
 <body>
+<div id="app">
+  <header>Ruteo epidemiológico en campo</header>
+
+  <div class="toolbar">
+    <label class="filebtn">Subir ZIP/CSV
+      <input id="inputZip" type="file" accept=".zip,.csv" />
+    </label>
+
+    <label class="filebtn">Subir PDF
+      <input id="inputPdf" type="file" accept="application/pdf,.pdf" multiple />
+    </label>
+
+    <button id="btnGps">Activar GPS</button>
+    <button id="btnRuta" class="secondary">Calcular ruta 🔁</button>
+    <button id="btnExport" class="warn">Exportar 📤</button>
+    <button id="btnReset" class="gray">Limpiar</button>
+  </div>
+
+  <div id="status">Listo para cargar archivos.</div>
+
+  <div id="main">
     <div id="map"></div>
 
-    <button id="btn-gps" class="floating-btn gps-btn">📍</button>
-    <button id="btn-optimize" class="floating-btn optimize-btn">🔁</button>
-    <button id="btn-export" class="floating-btn export-btn">📤</button>
+    <aside id="side">
+      <div id="summary">
+        <div><strong>Total:</strong> <span id="totalKm">0.00</span> km</div>
+        <div><strong>Tiempo estimado:</strong> <span id="totalMin">0</span> min</div>
+        <div class="legend">
+          <span><span class="dot blue"></span>GPS</span>
+          <span><span class="dot red"></span>Pendiente</span>
+          <span><span class="dot green"></span>Visitado</span>
+        </div>
+      </div>
+      <div id="list"></div>
+    </aside>
+  </div>
+</div>
 
-    <div class="data-panel" id="data-panel">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong>📋 Datos de ejemplo</strong>
-            <span style="font-size:0.7rem; color:#999;">(Edite si necesita)</span>
-        </div>
-        <textarea id="csv-data" style="height:80px;">nombre,depto,provincia,distrito,lat,lng,enlace
-Anexo San Juan,Amazonas,Chachapoyas,Ramón Castilla,-6.2314,-77.8560,
-Anexo La Libertad,Amazonas,Chachapoyas,Ramón Castilla,-6.2450,-77.8620,
-Anexo El Porvenir,Amazonas,Chachapoyas,Ramón Castilla,-6.2180,-77.8480,
-Centro Poblado Nuevo,Amazonas,Chachapoyas,Ramón Castilla,-6.2100,-77.8700</textarea>
-        <div class="acciones">
-            <button id="btn-load-data" class="verde">📥 Cargar puntos</button>
-            <button id="btn-clear-data" style="background:#e74c3c;">🗑️ Limpiar</button>
-            <button id="btn-toggle-list" class="naranja">📋 Lista</button>
-        </div>
-        <div id="mensaje-info" class="mensaje"></div>
+<div id="modal">
+  <div id="modalContent">
+    <div id="modalBar">
+      <div id="pdfTitle">Croquis</div>
+      <button id="closeModal" class="gray">Cerrar</button>
     </div>
-
-    <div class="list-panel" id="list-panel">
-        <div style="display:flex; justify-content:space-between;">
-            <strong>📋 Orden de visita</strong>
-            <button id="btn-close-list" style="background:red;color:white;border:none;border-radius:50%;width:24px;height:24px;">✕</button>
+    <div id="pdfWrap"></div>
+  </div>
         </div>
-        <div id="point-list"></div>
-        <div class="route-summary" id="route-summary">
-            <span>📏 Distancia: <strong id="total-dist">0</strong> km</span>
-            <span>⏱️ Tiempo: <strong id="total-time">0</strong> min</span>
-        </div>
-    </div>
-
-    <div id="pdf-modal" class="pdf-modal">
-        <div class="pdf-container">
-            <button class="close-pdf" id="close-pdf-btn">✕</button>
-            <canvas id="pdf-canvas"></canvas>
-            <div id="pdf-error" style="color:red;"></div>
-            <div class="pdf-controls">
-                <button id="pdf-prev" disabled>◀</button>
-                <span id="pdf-page-info">1 / 1</span>
-                <button id="pdf-next" disabled>▶</button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
-
-        const App = {
-            map: null, markerUser: null, puntos: [], puntosLayer: null, rutaLine: null, ordenVisita: [],
-            gpsWatchId: null, _centrado: false,
-            pdfDoc: null, pdfPageNum: 1, pdfTotalPages: 0,
-
-            init: function() {
-                this.map = L.map('map').setView([-6.23, -77.85], 13);
-                L.tileLayer.wms('https://ide.inei.gob.pe/geoserver/ows?', { layers: 'inei:lima_metropolitana_vial', format: 'image/png', transparent: true }).addTo(this.map);
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(this.map);
-                this.iniciarGPS();
-
-                document.getElementById('btn-gps').addEventListener('click', () => this.centrarEnGPS());
-                document.getElementById('btn-optimize').addEventListener('click', () => this.calcularRutaOptima());
-                document.getElementById('btn-export').addEventListener('click', () => this.exportarOrden());
-                document.getElementById('btn-load-data').addEventListener('click', () => this.cargarDesdeTexto());
-                document.getElementById('btn-clear-data').addEventListener('click', () => this.limpiarTodo());
-                document.getElementById('btn-toggle-list').addEventListener('click', () => {
-                    document.getElementById('list-panel').classList.toggle('active');
-                });
-                document.getElementById('btn-close-list').addEventListener('click', () => {
-                    document.getElementById('list-panel').classList.remove('active');
-                });
-
-                document.getElementById('close-pdf-btn').addEventListener('click', () => this.cerrarPDF());
-                document.getElementById('pdf-prev').addEventListener('click', () => this.cambiarPagina(-1));
-                document.getElementById('pdf-next').addEventListener('click', () => this.cambiarPagina(1));
-                document.getElementById('pdf-modal').addEventListener('click', (e) => {
-                    if (e.target === document.getElementById('pdf-modal')) this.cerrarPDF();
-                });
-
-                // Cargar datos iniciales (ejemplo)
-                setTimeout(() => this.cargarDesdeTexto(), 500);
-            },
-
-            iniciarGPS: function() {
-                if (this.gpsWatchId) navigator.geolocation.clearWatch(this.gpsWatchId);
-                if (!navigator.geolocation) { document.getElementById('mensaje-info').innerText = '⚠️ GPS no soportado.'; return; }
-                this.gpsWatchId = navigator.geolocation.watchPosition(
-                    (pos) => {
-                        const lat = pos.coords.latitude, lng = pos.coords.longitude;
-                        if (!this.markerUser) {
-                            this.markerUser = L.marker([lat, lng], { icon: L.divIcon({ html: '📍', iconSize: [30,30] }) }).addTo(this.map);
-                        } else { this.markerUser.setLatLng([lat, lng]); }
-                        if (!this._centrado) { this.map.setView([lat, lng], 15); this._centrado = true; }
-                    },
-                    (err) => { document.getElementById('mensaje-info').innerText = '⚠️ GPS: ' + err.message; },
-                    { enableHighAccuracy: true, maximumAge: 10000 }
-                );
-            },
-
-            centrarEnGPS: function() {
-                if (this.markerUser) this.map.setView(this.markerUser.getLatLng(), 17);
-                else document.getElementById('mensaje-info').innerText = '⏳ Esperando GPS...';
-            },
-
-            cargarDesdeTexto: function() {
-                const texto = document.getElementById('csv-data').value;
-                if (!texto.trim()) { document.getElementById('mensaje-info').innerText = '❌ Pegue datos primero.'; return; }
-                try {
-                    const result = Papa.parse(texto, { header: true, skipEmptyLines: true });
-                    const datos = result.data.map(row => ({
-                        nombre: row.nombre || row.NOMBRE || row.punto || 'Sin nombre',
-                        depto: row.depto || row.DEPARTAMENTO || row.departamento || '',
-                        provincia: row.provincia || row.PROVINCIA || '',
-                        distrito: row.distrito || row.DISTRITO || '',
-                        enlace: row.enlace || row.ENLACE || row.pdf || '',
-                        lat: parseFloat(row.lat || row.LAT || row.latitude || 0),
-                        lng: parseFloat(row.lng || row.LNG || row.longitude || 0)
-                    })).filter(p => !isNaN(p.lat) && !isNaN(p.lng) && p.lat !== 0 && p.lng !== 0);
-                    if (datos.length === 0) { document.getElementById('mensaje-info').innerText = '❌ No hay coordenadas válidas.'; return; }
-                    this.puntos = datos;
-                    this.mostrarPuntos();
-                    this.actualizarLista();
-                    document.getElementById('mensaje-info').innerText = `✅ ${datos.length} puntos cargados. Presione 🔁 para la ruta.`;
-                    document.getElementById('route-summary').style.display = 'none';
-                    if (this.rutaLine) { this.map.removeLayer(this.rutaLine); this.rutaLine = null; }
-                    this.ordenVisita = [];
-                } catch (e) {
-                    document.getElementById('mensaje-info').innerText = '❌ Error al leer: ' + e.message;
-                }
-            },
-
-            mostrarPuntos: function() {
-                if (this.puntosLayer) this.map.removeLayer(this.puntosLayer);
-                const geojson = { type: "FeatureCollection", features: this.puntos.map(p => ({
-                    type: "Feature",
-                    properties: { nombre: p.nombre, depto: p.depto, provincia: p.provincia, distrito: p.distrito, enlace: p.enlace || '' },
-                    geometry: { type: "Point", coordinates: [p.lng, p.lat] }
-                })) };
-                this.puntosLayer = L.geoJSON(geojson, {
-                    pointToLayer: (feature, latlng) => L.circleMarker(latlng, { radius: 10, fillColor: '#e74c3c', color: '#fff', weight: 2, fillOpacity: 0.9 }),
-                    onEachFeature: (feature, layer) => {
-                        const p = this.puntos.find(p => p.lat === feature.geometry.coordinates[1] && p.lng === feature.geometry.coordinates[0]);
-                        if (p) {
-                            let html = `<strong>${p.nombre}</strong><br>${p.depto} - ${p.provincia} - ${p.distrito}`;
-                            if (p.enlace && p.enlace.trim()) {
-                                html += `<br><button class="popup-pdf-btn" onclick="App.abrirPDF('${p.enlace}')">📄 Ver PDF</button>`;
-                            }
-                            layer.bindPopup(html);
-                        }
-                    }
-                }).addTo(this.map);
-                if (this.puntos.length) this.map.fitBounds(this.puntosLayer.getBounds());
-            },
-
-            actualizarLista: function() {
-                const list = document.getElementById('point-list');
-                list.innerHTML = '';
-                this.puntos.forEach((p, i) => {
-                    const div = document.createElement('div');
-                    div.className = 'item';
-                    div.innerHTML = `
-                        <span>${i+1}. ${p.nombre}</span>
-                        <span>${p.depto}</span>
-                        <button onclick="App.marcarVisitado('${p.nombre}')">✔</button>
-                    `;
-                    list.appendChild(div);
-                });
-            },
-
-            calcularRutaOptima: function() {
-                if (!this.puntos.length) { document.getElementById('mensaje-info').innerText = '⚠️ Cargue puntos.'; return; }
-                if (!this.markerUser) { document.getElementById('mensaje-info').innerText = '⏳ Esperando GPS...'; return; }
-                const origen = this.markerUser.getLatLng();
-                const ordenados = this.puntos.map(p => ({ ...p, distancia: origen.distanceTo(L.latLng(p.lat, p.lng)) }))
-                    .sort((a, b) => a.distancia - b.distancia);
-                this.ordenVisita = ordenados;
-                if (this.rutaLine) this.map.removeLayer(this.rutaLine);
-                const coords = ordenados.map(p => [p.lat, p.lng]);
-                coords.unshift([origen.lat, origen.lng]);
-                this.rutaLine = L.polyline(coords, { color: '#007bff', weight: 4 }).addTo(this.map);
-                this.map.fitBounds(this.rutaLine.getBounds());
-
-                let total = 0, prev = origen;
-                ordenados.forEach(p => { const c = L.latLng(p.lat, p.lng); total += prev.distanceTo(c); prev = c; });
-                document.getElementById('total-dist').textContent = (total/1000).toFixed(2);
-                document.getElementById('total-time').textContent = Math.round(total/80);
-                document.getElementById('route-summary').style.display = 'flex';
-
-                const list = document.getElementById('point-list');
-                list.innerHTML = '';
-                ordenados.forEach((p, i) => {
-                    const div = document.createElement('div');
-                    div.className = 'item';
-                    div.innerHTML = `
-                        <span>${i+1}. ${p.nombre}</span>
-                        <span>${(p.distancia/1000).toFixed(1)} km</span>
-                        <button onclick="App.marcarVisitado('${p.nombre}')">✔</button>
-                    `;
-                    list.appendChild(div);
-                });
-                document.getElementById('list-panel').classList.add('active');
-                document.getElementById('mensaje-info').innerHTML = `✅ Ruta: comience por <b>${ordenados[0].nombre}</b>`;
-            },
-
-            marcarVisitado: function(nombre) {
-                const p = this.puntos.find(p => p.nombre === nombre);
-                if (p) {
-                    p.visitado = true;
-                    this.puntosLayer.eachLayer(l => { if (l.feature.properties.nombre === nombre) l.setStyle({ fillColor: '#2ecc71' }); });
-                    this.actualizarLista();
-                    document.getElementById('mensaje-info').innerText = `✔ ${nombre} visitado.`;
-                }
-            },
-
-            exportarOrden: function() {
-                const data = this.ordenVisita.length ? this.ordenVisita : this.puntos;
-                if (!data.length) { document.getElementById('mensaje-info').innerText = '⚠️ Sin datos.'; return; }
-                const csv = Papa.unparse(data.map((p, i) => ({ orden: i+1, nombre: p.nombre, lat: p.lat, lng: p.lng, visitado: p.visitado ? 'Sí' : 'No' })));
-                const blob = new Blob([csv], { type: 'text/csv' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `ruta_${new Date().toISOString().slice(0,10)}.csv`;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-                document.getElementById('mensaje-info').innerText = '📥 Exportado.';
-            },
-
-            limpiarTodo: function() {
-                this.puntos = [];
-                this.ordenVisita = [];
-                if (this.puntosLayer) this.map.removeLayer(this.puntosLayer);
-                if (this.rutaLine) this.map.removeLayer(this.rutaLine);
-                document.getElementById('point-list').innerHTML = '';
-                document.getElementById('route-summary').style.display = 'none';
-                document.getElementById('mensaje-info').innerText = '🗑️ Datos limpiados.';
-                document.getElementById('list-panel').classList.remove('active');
-            },
-
-            abrirPDF: function(url) {
-                this.cerrarPDF();
-                const modal = document.getElementById('pdf-modal');
-                modal.classList.add('active');
-                const canvas = document.getElementById('pdf-canvas');
-                const ctx = canvas.getContext('2d');
-                pdfjsLib.getDocument(url).promise.then((pdf) => {
-                    this.pdfDoc = pdf;
-                    this.pdfTotalPages = pdf.numPages;
-                    this.pdfPageNum = 1;
-                    this.renderPagina();
-                }).catch(() => {
-                    document.getElementById('pdf-error').innerText = '❌ No se pudo cargar el PDF.';
-                });
-            },
-
-            renderPagina: function() {
-                if (!this.pdfDoc) return;
-                const canvas = document.getElementById('pdf-canvas');
-                this.pdfDoc.getPage(this.pdfPageNum).then((page) => {
-                    const viewport = page.getViewport({ scale: 1.5 });
-                    canvas.width = viewport.width;
-                    canvas.height = viewport.height;
-                    page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport });
-                    document.getElementById('pdf-page-info').textContent = `${this.pdfPageNum} / ${this.pdfTotalPages}`;
-                    document.getElementById('pdf-prev').disabled = this.pdfPageNum <= 1;
-                    document.getElementById('pdf-next').disabled = this.pdfPageNum >= this.pdfTotalPages;
-                    document.getElementById('pdf-error').innerText = '';
-                });
-            },
-
-            cambiarPagina: function(delta) {
-                const n = this.pdfPageNum + delta;
-                if (n >= 1 && n <= this.pdfTotalPages) { this.pdfPageNum = n; this.renderPagina(); }
-            },
-
-            cerrarPDF: function() {
-                document.getElementById('pdf-modal').classList.remove('active');
-                this.pdfDoc = null;
-                const canvas = document.getElementById('pdf-canvas');
-                canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
-                document.getElementById('pdf-error').innerText = '';
-            }
-        };
-
-        document.addEventListener('DOMContentLoaded', () => App.init());
-    </script>
-</body>
-</html>
