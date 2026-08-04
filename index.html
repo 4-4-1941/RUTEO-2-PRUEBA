@@ -28,6 +28,23 @@
     #pdfWrap canvas{width:100%;height:auto;border:1px solid #e2e8f0;border-radius:8px}
   </style>
 </head>
+  <script>
+document.getElementById('btnGps').addEventListener('click', startGps);
+document.getElementById('btnRuta').addEventListener('click', calcRoute);
+document.getElementById('btnExport').addEventListener('click', exportCsv);
+document.getElementById('btnReset').addEventListener('click', resetAll);
+document.getElementById('closeModal').addEventListener('click', () => {
+  document.getElementById('modal').style.display = 'none';
+  document.getElementById('pdfWrap').innerHTML = '';
+});
+
+document.getElementById('modal').addEventListener('click', e => {
+  if(e.target.id === 'modal'){
+    e.currentTarget.style.display = 'none';
+    document.getElementById('pdfWrap').innerHTML = '';
+  }
+});
+  </script>
 <body>
 
 <div id="top">
