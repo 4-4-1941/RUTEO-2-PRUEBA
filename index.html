@@ -10,7 +10,6 @@
   <style>
     html, body {
       margin: 0;
-      padding: 0;
       width: 100%;
       height: 100%;
       font-family: Arial, sans-serif;
@@ -18,19 +17,23 @@
       color: #111;
     }
 
-    #top {
+    * {
+      box-sizing: border-box;
+    }
+
+    #topbar {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      padding: 12px;
-      background: #ffffff;
-      border-bottom: 1px solid #d9e2ef;
+      padding: 10px;
+      background: #fff;
+      border-bottom: 1px solid #dbe4f0;
       position: sticky;
       top: 0;
       z-index: 1000;
     }
 
-    .filebtn, .btn {
+    .btn, .filebtn {
       border: 0;
       border-radius: 10px;
       padding: 10px 14px;
@@ -38,6 +41,9 @@
       color: #fff;
       background: #2563eb;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .btn.secondary { background: #0f766e; }
@@ -51,18 +57,31 @@
     #status {
       padding: 10px 12px;
       background: #eef4ff;
-      border-bottom: 1px solid #d9e2ef;
+      border-bottom: 1px solid #dbe4f0;
       font-size: 14px;
       min-height: 20px;
+    }
+
+    #progress {
+      height: 6px;
+      background: #e2e8f0;
+      display: none;
+    }
+
+    #progressBar {
+      height: 100%;
+      width: 0%;
+      background: #2563eb;
+      transition: width .15s linear;
     }
 
     #stats {
       display: flex;
       flex-wrap: wrap;
-      gap: 14px;
+      gap: 16px;
       padding: 10px 12px;
       background: #fff;
-      border-bottom: 1px solid #d9e2ef;
+      border-bottom: 1px solid #dbe4f0;
       font-size: 14px;
     }
 
@@ -72,41 +91,37 @@
     }
 
     #list {
-      padding: 12px;
       display: grid;
       gap: 10px;
+      padding: 12px;
     }
 
     .item {
       background: #fff;
-      border: 1px solid #d9e2ef;
+      border: 1px solid #dbe4f0;
       border-radius: 14px;
       padding: 12px;
     }
 
     .item.done {
-      opacity: 0.72;
       border-color: #86efac;
-    }
-
-    .item h4 {
-      margin: 0 0 6px;
+      opacity: .8;
     }
 
     .row {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: 8px;
+      margin-top: 10px;
     }
 
     .small {
-      padding: 8px 10px;
       border: 0;
       border-radius: 10px;
-      background: #2563eb;
-      color: #fff;
+      padding: 8px 10px;
       cursor: pointer;
+      color: #fff;
+      background: #2563eb;
     }
 
     .small.gray { background: #64748b; }
@@ -116,10 +131,8 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(15,23,42,0.72);
+      background: rgba(15,23,42,.72);
       z-index: 2000;
-      align-items: center;
-      justify-content: center;
       padding: 12px;
     }
 
@@ -127,6 +140,7 @@
       width: min(1000px, 100%);
       max-height: 92vh;
       overflow: auto;
+      margin: 0 auto;
       background: #fff;
       border-radius: 16px;
     }
@@ -137,7 +151,7 @@
       align-items: center;
       gap: 12px;
       padding: 12px;
-      border-bottom: 1px solid #d9e2ef;
+      border-bottom: 1px solid #dbe4f0;
     }
 
     #pdfWrap {
@@ -152,694 +166,543 @@
       border: 1px solid #e2e8f0;
       border-radius: 8px;
     }
-
-    #progress {
-      height: 6px;
-      background: #e2e8f0;
-      overflow: hidden;
-      border-radius: 999px;
-      margin: 0 12px 12px;
-      display: none;
-    }
-
-    #progressBar {
-      width: 0%;
-      height: 100%;
-      background: #2563eb;
-    }
   </style>
 </head>
 <body>
 
-<div id="top">
-  <label class="filebtn">Subir ZIP/CSV
-    <input id="inputZip" type="file" accept=".zip,.csv" />
-  </label>
+  <div id="topbar">
+    <label class="filebtn">Subir ZIP/CSV
+      <input id="inputZip" type="file" accept=".zip,.csv" />
+    </label>
 
-  <label class="filebtn">Subir PDF
-    <input id="inputPdf" type="file" accept="application/pdf,.pdf" multiple />
-  </label>
+    <label class="filebtn">Subir PDF
+      <input id="inputPdf" type="file" accept=".pdf,application/pdf" multiple />
+    </label>
 
-  <button id="btnGps" class="btn">Activar GPS</button>
-  <button id="btnRuta" class="btn secondary">Calcular ruta</button>
-  <button id="btnExport" class="btn gray">Exportar CSV</button>
-  <button id="btnReset" class="btn red">Limpiar</button>
-</div>
-
-<div id="status">Listo.</div>
-
-<div id="progress"><div id="progressBar"></div></div>
-
-<div id="stats">
-  <div>Kilómetros: <b id="totalKm">0.00</b></div>
-  <div>Minutos: <b id="totalMin">0</b></div>
-  <div>Puntos: <b id="totalPoints">0</b></div>
-</div>
-
-<div id="map"></div>
-<div id="list"></div>
-
-<div id="modal">
-  <div id="modalContent">
-    <div id="modalBar">
-      <div id="pdfTitle">Croquis</div>
-      <button id="closeModal" class="btn gray">Cerrar</button>
-    </div>
-    <div id="pdfWrap"></div>
+    <button id="btnGps" class="btn">Activar GPS</button>
+    <button id="btnRuta" class="btn secondary">Calcular ruta</button>
+    <button id="btnExport" class="btn gray">Exportar CSV</button>
+    <button id="btnReset" class="btn red">Limpiar</button>
   </div>
-</div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-<script src="https://unpkg.com/shpjs@latest/dist/shp.min.js"></script>
+  <div id="status">Listo.</div>
+  <div id="progress"><div id="progressBar"></div></div>
 
-<script>
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  <div id="stats">
+    <div>Kilómetros: <b id="totalKm">0.00</b></div>
+    <div>Minutos: <b id="totalMin">0</b></div>
+    <div>Puntos: <b id="totalPoints">0</b></div>
+  </div>
 
-let map;
-let points = [];
-let routeOrder = [];
-let currentPos = null;
-let gpsMarker = null;
-let watchId = null;
-let visited = {};
-let pointLayers = {};
-let pdfBlobs = {};
-let activeRenderTasks = [];
-let objectUrls = [];
+  <div id="map"></div>
+  <div id="list"></div>
 
-function el(id) {
-  return document.getElementById(id);
-}
+  <div id="modal">
+    <div id="modalContent">
+      <div id="modalBar">
+        <div id="pdfTitle">Croquis</div>
+        <button id="closeModal" class="btn gray">Cerrar</button>
+      </div>
+      <div id="pdfWrap"></div>
+    </div>
+  </div>
 
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://unpkg.com/shpjs@latest/dist/shp.min.js"></script>
 
-function setStatus(text) {
-  el('status').textContent = text;
-}
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-function showProgress(on, pct = 0) {
-  const box = el('progress');
-  const bar = el('progressBar');
-  if (on) {
-    box.style.display = 'block';
-    bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
-  } else {
-    box.style.display = 'none';
-    bar.style.width = '0%';
-  }
-}
+    let map;
+    let points = [];
+    let routeOrder = [];
+    let visited = {};
+    let currentPos = null;
+    let gpsMarker = null;
+    let watchId = null;
+    let pointLayers = {};
+    let pdfBlobs = {};
+    let activeRenderTasks = [];
+    let routeLine = null;
 
-function hav(a, b, c, d) {
-  const R = 6371;
-  const toRad = x => x * Math.PI / 180;
-  const dLat = toRad(c - a);
-  const dLng = toRad(d - b);
-  const s = Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(a)) * Math.cos(toRad(c)) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(s));
-}
+    const el = id => document.getElementById(id);
 
-function initMap() {
-  map = L.map('map').setView([14.6349, -90.5069], 7);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '© OpenStreetMap'
-  }).addTo(map);
-}
+    function setStatus(msg) {
+      el('status').textContent = msg;
+    }
 
-function updateTotals() {
-  el('totalPoints').textContent = points.length;
-}
-
-function renderList() {
-  const box = el('list');
-  box.innerHTML = '';
-  const src = routeOrder.length ? routeOrder : points;
-
-  if (!src.length) {
-    box.innerHTML = '<div class="item">Sin datos cargados.</div>';
-    return;
-  }
-
-  src.forEach((p, idx) => {
-    const done = !!visited[p.id];
-    const dist = currentPos ? hav(currentPos.lat, currentPos.lng, p.lat, p.lng).toFixed(2) : '—';
-    const div = document.createElement('div');
-    div.className = 'item' + (done ? ' done' : '');
-
-    const title = document.createElement('h4');
-    title.textContent = `${idx + 1}. ${p.name}`;
-
-    const coord = document.createElement('div');
-    coord.textContent = `Lat ${p.lat.toFixed(6)} | Lng ${p.lng.toFixed(6)}`;
-
-    const d = document.createElement('div');
-    d.textContent = `Dist. parcial: ${dist} km`;
-
-    const row = document.createElement('div');
-    row.className = 'row';
-
-    const b1 = document.createElement('button');
-    b1.className = 'small';
-    b1.textContent = done ? 'Desmarcar' : '✔ Visitado';
-    b1.addEventListener('click', () => toggleVisited(p.id));
-
-    const b2 = document.createElement('button');
-    b2.className = 'small gray';
-    b2.textContent = 'Ver en mapa';
-    b2.addEventListener('click', () => focusPoint(p.id));
-
-    const b3 = document.createElement('button');
-    b3.className = 'small green';
-    b3.textContent = 'Ver croquis';
-    b3.addEventListener('click', () => openPdfFor(p.pdfKey || p.name, p.pdfId));
-
-    row.appendChild(b1);
-    row.appendChild(b2);
-    row.appendChild(b3);
-
-    div.appendChild(title);
-    div.appendChild(coord);
-    div.appendChild(d);
-    div.appendChild(row);
-    box.appendChild(div);
-  });
-}
-
-function clearMapLayers() {
-  Object.values(pointLayers).forEach(layer => {
-    try { layer.remove(); } catch (_) {}
-  });
-  pointLayers = {};
-
-  if (window._routeLine) {
-    try { window._routeLine.remove(); } catch (_) {}
-    window._routeLine = null;
-  }
-
-  if (gpsMarker) {
-    try { gpsMarker.remove(); } catch (_) {}
-    gpsMarker = null;
-  }
-}
-
-function redraw() {
-  clearMapLayers();
-
-  const line = [];
-  const src = routeOrder.length ? routeOrder : points;
-
-  src.forEach(p => {
-    const done = !!visited[p.id];
-    const c = done ? '#16a34a' : '#dc2626';
-
-    const m = L.circleMarker([p.lat, p.lng], {
-      radius: 9,
-      color: c,
-      fillColor: c,
-      fillOpacity: 1
-    }).addTo(map);
-
-    const popupText = `
-      <b>${escapeHtml(p.name)}</b><br>
-      ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}<br>
-      <button onclick="openPdfFor('${escapeHtml(p.pdfKey || p.name)}', '${escapeHtml(p.pdfId || '')}')">Ver croquis</button>
-    `;
-
-    m.bindPopup(popupText);
-    pointLayers[p.id] = m;
-    line.push([p.lat, p.lng]);
-  });
-
-  if (line.length > 1) {
-    window._routeLine = L.polyline(line, {
-      color: '#2563eb',
-      weight: 4
-    }).addTo(map);
-    map.fitBounds(window._routeLine.getBounds().pad(0.2));
-  } else if (line.length === 1) {
-    map.setView(line[0], 14);
-  }
-
-  renderList();
-}
-
-function focusPoint(id) {
-  const p = points.find(x => x.id === id);
-  if (!p) return;
-  map.setView([p.lat, p.lng], 17);
-  if (pointLayers[id]) pointLayers[id].openPopup();
-}
-
-function toggleVisited(id) {
-  visited[id] = !visited[id];
-  saveState();
-  redraw();
-}
-
-function startGps() {
-  if (!navigator.geolocation) {
-    setStatus('Este navegador no soporta GPS.');
-    return;
-  }
-
-  stopGps();
-  setStatus('Solicitando GPS...');
-
-  watchId = navigator.geolocation.watchPosition(
-    pos => {
-      currentPos = {
-        lat: pos.coords.latitude,
-        lng: pos.coords.longitude
-      };
-
-      if (!gpsMarker) {
-        gpsMarker = L.circleMarker([currentPos.lat, currentPos.lng], {
-          radius: 10,
-          color: '#2563eb',
-          fillColor: '#2563eb',
-          fillOpacity: 1
-        }).addTo(map).bindPopup('Mi posición');
+    function showProgress(show, pct = 0) {
+      const p = el('progress');
+      const b = el('progressBar');
+      if (show) {
+        p.style.display = 'block';
+        b.style.width = `${Math.max(0, Math.min(100, pct))}%`;
       } else {
-        gpsMarker.setLatLng([currentPos.lat, currentPos.lng]);
+        p.style.display = 'none';
+        b.style.width = '0%';
+      }
+    }
+
+    function escapeText(v) {
+      return String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function hav(a, b, c, d) {
+      const R = 6371;
+      const toRad = x => x * Math.PI / 180;
+      const dLat = toRad(c - a);
+      const dLng = toRad(d - b);
+      const s = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a)) * Math.cos(toRad(c)) * Math.sin(dLng / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(s));
+    }
+
+    function initMap() {
+      map = L.map('map').setView([14.6349, -90.5069], 7);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap'
+      }).addTo(map);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem('ruteo_state_v1', JSON.stringify({
+          visited,
+          totalKm: el('totalKm').textContent,
+          totalMin: el('totalMin').textContent,
+          points: points.map(p => ({
+            id: p.id, name: p.name, lat: p.lat, lng: p.lng,
+            pdfKey: p.pdfKey || '', pdfId: p.pdfId || ''
+          })),
+          routeOrderIds: routeOrder.map(p => p.id)
+        }));
+      } catch (_) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('ruteo_state_v1');
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        visited = data.visited || {};
+        if (Array.isArray(data.routeOrderIds)) {
+          routeOrder = data.routeOrderIds.map(id => points.find(p => p.id === id)).filter(Boolean);
+        }
+      } catch (_) {}
+    }
+
+    function updateTotals() {
+      el('totalPoints').textContent = points.length;
+    }
+
+    function clearRouteLayers() {
+      Object.values(pointLayers).forEach(layer => {
+        try { layer.remove(); } catch (_) {}
+      });
+      pointLayers = {};
+      if (routeLine) {
+        try { routeLine.remove(); } catch (_) {}
+        routeLine = null;
+      }
+      if (gpsMarker) {
+        try { gpsMarker.remove(); } catch (_) {}
+        gpsMarker = null;
+      }
+    }
+
+    function renderList() {
+      const box = el('list');
+      box.innerHTML = '';
+      const src = routeOrder.length ? routeOrder : points;
+
+      if (!src.length) {
+        box.innerHTML = '<div class="item">Sin datos cargados.</div>';
+        return;
       }
 
-      map.setView([currentPos.lat, currentPos.lng], 16);
-      setStatus(`GPS activo: ${currentPos.lat.toFixed(6)}, ${currentPos.lng.toFixed(6)}`);
+      src.forEach((p, idx) => {
+        const done = !!visited[p.id];
+        const dist = currentPos ? hav(currentPos.lat, currentPos.lng, p.lat, p.lng).toFixed(2) : '—';
+        const div = document.createElement('div');
+        div.className = 'item' + (done ? ' done' : '');
+
+        const h = document.createElement('h4');
+        h.textContent = `${idx + 1}. ${p.name}`;
+
+        const c = document.createElement('div');
+        c.textContent = `Lat ${p.lat.toFixed(6)} | Lng ${p.lng.toFixed(6)} | Distancia: ${dist} km`;
+
+        const row = document.createElement('div');
+        row.className = 'row';
+
+        const b1 = document.createElement('button');
+        b1.className = 'small';
+        b1.textContent = done ? 'Desmarcar' : '✔ Visitado';
+        b1.onclick = () => {
+          visited[p.id] = !visited[p.id];
+          saveState();
+          redraw();
+        };
+
+        const b2 = document.createElement('button');
+        b2.className = 'small gray';
+        b2.textContent = 'Ver en mapa';
+        b2.onclick = () => {
+          map.setView([p.lat, p.lng], 17);
+          if (pointLayers[p.id]) pointLayers[p.id].openPopup();
+        };
+
+        const b3 = document.createElement('button');
+        b3.className = 'small green';
+        b3.textContent = 'Ver croquis';
+        b3.onclick = () => openPdfFor(p.pdfKey || p.name, p.pdfId);
+
+        row.appendChild(b1);
+        row.appendChild(b2);
+        row.appendChild(b3);
+
+        div.appendChild(h);
+        div.appendChild(c);
+        div.appendChild(row);
+        box.appendChild(div);
+      });
+    }
+
+    function redraw() {
+      clearRouteLayers();
+      const src = routeOrder.length ? routeOrder : points;
+      const line = [];
+
+      src.forEach(p => {
+        const done = !!visited[p.id];
+        const color = done ? '#16a34a' : '#dc2626';
+
+        const marker = L.circleMarker([p.lat, p.lng], {
+          radius: 9,
+          color,
+          fillColor: color,
+          fillOpacity: 1
+        }).addTo(map);
+
+        marker.bindPopup(`<b>${escapeText(p.name)}</b><br>${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}<br><button onclick="window.__openPdf('${escapeText(p.pdfKey || p.name)}','${escapeText(p.pdfId || '')}')">Ver croquis</button>`);
+        pointLayers[p.id] = marker;
+        line.push([p.lat, p.lng]);
+      });
+
+      if (line.length > 1) {
+        routeLine = L.polyline(line, { color: '#2563eb', weight: 4 }).addTo(map);
+        map.fitBounds(routeLine.getBounds().pad(0.2));
+      } else if (line.length === 1) {
+        map.setView(line[0], 14);
+      }
+
       renderList();
-    },
-    err => setStatus('Error GPS: ' + err.message),
-    {
-      enableHighAccuracy: true,
-      maximumAge: 3000,
-      timeout: 10000
     }
-  );
-}
 
-function stopGps() {
-  if (watchId !== null) {
-    try { navigator.geolocation.clearWatch(watchId); } catch (_) {}
-    watchId = null;
-  }
-}
+    function stopGps() {
+      if (watchId !== null) {
+        try { navigator.geolocation.clearWatch(watchId); } catch (_) {}
+        watchId = null;
+      }
+    }
 
-function calcRoute() {
-  if (!currentPos) {
-    setStatus('Activa el GPS primero.');
-    return;
-  }
+    function startGps() {
+      if (!navigator.geolocation) {
+        setStatus('Este navegador no soporta GPS.');
+        return;
+      }
+      stopGps();
+      setStatus('Solicitando GPS...');
+      watchId = navigator.geolocation.watchPosition(
+        pos => {
+          currentPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          if (!gpsMarker) {
+            gpsMarker = L.circleMarker([currentPos.lat, currentPos.lng], {
+              radius: 10,
+              color: '#2563eb',
+              fillColor: '#2563eb',
+              fillOpacity: 1
+            }).addTo(map).bindPopup('Mi posición');
+          } else {
+            gpsMarker.setLatLng([currentPos.lat, currentPos.lng]);
+          }
+          map.setView([currentPos.lat, currentPos.lng], 16);
+          setStatus(`GPS activo: ${currentPos.lat.toFixed(6)}, ${currentPos.lng.toFixed(6)}`);
+          renderList();
+        },
+        err => setStatus('Error GPS: ' + err.message),
+        { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
+      );
+    }
 
-  if (!points.length) {
-    setStatus('No hay puntos cargados.');
-    return;
-  }
+    function calcRoute() {
+      if (!currentPos) {
+        setStatus('Activa el GPS primero.');
+        return;
+      }
+      if (!points.length) {
+        setStatus('No hay puntos cargados.');
+        return;
+      }
 
-  const remaining = points.slice();
-  routeOrder = [];
-  let cursor = { lat: currentPos.lat, lng: currentPos.lng };
-  let total = 0;
+      const remaining = points.slice();
+      routeOrder = [];
+      let cursor = { lat: currentPos.lat, lng: currentPos.lng };
+      let total = 0;
 
-  while (remaining.length) {
-    remaining.sort((a, b) =>
-      hav(cursor.lat, cursor.lng, a.lat, a.lng) - hav(cursor.lat, cursor.lng, b.lat, b.lng)
-    );
-    const next = remaining.shift();
-    total += hav(cursor.lat, cursor.lng, next.lat, next.lng);
-    routeOrder.push(next);
-    cursor = { lat: next.lat, lng: next.lng };
-  }
+      while (remaining.length) {
+        let bestIndex = 0;
+        let bestDist = hav(cursor.lat, cursor.lng, remaining[0].lat, remaining[0].lng);
+        for (let i = 1; i < remaining.length; i++) {
+          const d = hav(cursor.lat, cursor.lng, remaining[i].lat, remaining[i].lng);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIndex = i;
+          }
+        }
+        const next = remaining.splice(bestIndex, 1)[0];
+        total += bestDist;
+        routeOrder.push(next);
+        cursor = { lat: next.lat, lng: next.lng };
+      }
 
-  el('totalKm').textContent = total.toFixed(2);
-  el('totalMin').textContent = Math.round((total * 1000) / 80);
-  setStatus('Ruta calculada.');
-  saveState();
-  redraw();
-}
+      el('totalKm').textContent = total.toFixed(2);
+      el('totalMin').textContent = Math.round((total * 1000) / 80);
+      setStatus('Ruta calculada.');
+      saveState();
+      redraw();
+    }
 
-function exportCsv() {
-  const src = routeOrder.length ? routeOrder : points;
-  if (!src.length) {
-    setStatus('No hay datos para exportar.');
-    return;
-  }
+    function exportCsv() {
+      const src = routeOrder.length ? routeOrder : points;
+      if (!src.length) {
+        setStatus('No hay datos para exportar.');
+        return;
+      }
 
-  const rows = [['orden', 'nombre_punto', 'latitud', 'longitud', 'estado']];
-  src.forEach((p, i) => {
-    rows.push([
-      i + 1,
-      p.name,
-      p.lat,
-      p.lng,
-      visited[p.id] ? 'visitado' : 'pendiente'
-    ]);
-  });
+      const rows = [['orden', 'nombre_punto', 'latitud', 'longitud', 'estado']];
+      src.forEach((p, i) => {
+        rows.push([i + 1, p.name, p.lat, p.lng, visited[p.id] ? 'visitado' : 'pendiente']);
+      });
 
-  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('
 ');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  const url = URL.createObjectURL(blob);
-  a.href = url;
-  a.download = 'ruteo_epidemiologico.csv';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function resetAll() {
-  if (!confirm('¿Seguro que deseas limpiar todos los datos?')) return;
-
-  stopGps();
-  points = [];
-  routeOrder = [];
-  currentPos = null;
-  visited = {};
-  pdfBlobs = {};
-  pointLayers = {};
-  activeRenderTasks.forEach(t => {
-    try { t.cancel(); } catch (_) {}
-  });
-  activeRenderTasks = [];
-
-  el('list').innerHTML = '';
-  el('totalKm').textContent = '0.00';
-  el('totalMin').textContent = '0';
-  el('totalPoints').textContent = '0';
-  setStatus('Datos limpiados.');
-  redraw();
-  saveState();
-}
-
-function handlePdfFiles(files) {
-  Array.from(files).forEach(file => {
-    if (file.size > 40 * 1024 * 1024) {
-      setStatus(`PDF demasiado grande: ${file.name}`);
-      return;
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ruteo_epidemiologico.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    const uid = `${file.name}-${file.size}-${file.lastModified}`;
-    const key = file.name.replace(/.pdf$/i, '');
-    pdfBlobs[uid] = file;
-    if (!pdfBlobs[key]) pdfBlobs[key] = file;
-  });
-
-  setStatus(`${Object.keys(pdfBlobs).length} PDF(s) disponibles.`);
-}
-
-async function openPdfFor(key, uid = '') {
-  const blob = pdfBlobs[uid] || pdfBlobs[key] || pdfBlobs[String(key).replace(/.pdf$/i, '')];
-  if (!blob) {
-    setStatus('No hay PDF asociado a este punto.');
-    return;
-  }
-
-  const modal = el('modal');
-  const wrap = el('pdfWrap');
-  el('pdfTitle').textContent = key || 'Croquis';
-  wrap.innerHTML = '';
-  modal.style.display = 'flex';
-
-  const reader = new FileReader();
-  reader.onload = async function() {
-    try {
-      showProgress(true, 5);
-      const typedarray = new Uint8Array(this.result);
-      const pdf = await pdfjsLib.getDocument({ data: typedarray }).promise;
-
-      const maxPages = Math.min(pdf.numPages, 20);
+    function resetAll() {
+      if (!confirm('¿Seguro que deseas limpiar todos los datos?')) return;
+      stopGps();
+      points = [];
+      routeOrder = [];
+      currentPos = null;
+      visited = {};
+      pdfBlobs = {};
+      activeRenderTasks.forEach(t => { try { t.cancel(); } catch (_) {} });
       activeRenderTasks = [];
-
-      for (let i = 1; i <= maxPages; i++) {
-        if (modal.style.display === 'none') break;
-
-        const page = await pdf.getPage(i);
-        const viewport = page.getViewport({ scale: 1.4 });
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
-        wrap.appendChild(canvas);
-
-        const task = page.render({ canvasContext: ctx, viewport });
-        activeRenderTasks.push(task);
-        await task.promise;
-        showProgress(true, Math.round((i / maxPages) * 100));
-      }
-
-      if (pdf.numPages > maxPages) {
-        const note = document.createElement('div');
-        note.className = 'item';
-        note.textContent = `Vista limitada a ${maxPages} páginas de ${pdf.numPages}.`;
-        wrap.appendChild(note);
-      }
-
-      showProgress(false);
-    } catch (err) {
-      showProgress(false);
-      setStatus('Error al abrir PDF: ' + err.message);
-    }
-  };
-  reader.readAsArrayBuffer(blob);
-}
-
-function closePdf() {
-  el('modal').style.display = 'none';
-  el('pdfWrap').innerHTML = '';
-  activeRenderTasks.forEach(t => {
-    try { t.cancel(); } catch (_) {}
-  });
-  activeRenderTasks = [];
-  showProgress(false);
-}
-
-function saveState() {
-  try {
-    localStorage.setItem('ruteo_state_v1', JSON.stringify({
-      visited,
-      totalKm: el('totalKm').textContent,
-      totalMin: el('totalMin').textContent,
-      points: points.map(p => ({
-        id: p.id,
-        name: p.name,
-        lat: p.lat,
-        lng: p.lng,
-        pdfKey: p.pdfKey || '',
-        pdfId: p.pdfId || ''
-      })),
-      routeOrderIds: routeOrder.map(p => p.id)
-    }));
-  } catch (_) {}
-}
-
-function loadState() {
-  try {
-    const raw = localStorage.getItem('ruteo_state_v1');
-    if (!raw) return;
-    const data = JSON.parse(raw);
-    visited = data.visited || {};
-    if (Array.isArray(data.routeOrderIds)) {
-      routeOrder = data.routeOrderIds
-        .map(id => points.find(p => p.id === id))
-        .filter(Boolean);
-    }
-  } catch (_) {}
-}
-
-function validateCsvRows(rows) {
-  const valid = [];
-  const errors = [];
-
-  rows.forEach((r, idx) => {
-    const name = r.name || r.nombre || r.title || '';
-    const latRaw = r.lat || r.latitude || r.latitud;
-    const lngRaw = r.lng || r.lon || r.long || r.longitude || r.longitud;
-
-    const lat = parseFloat(latRaw);
-    const lng = parseFloat(lngRaw);
-
-    if (!name) {
-      errors.push(`Fila ${idx + 2}: falta nombre.`);
-      return;
-    }
-    if (!isFinite(lat) || !isFinite(lng)) {
-      errors.push(`Fila ${idx + 2}: coordenadas inválidas.`);
-      return;
+      el('list').innerHTML = '';
+      el('totalKm').textContent = '0.00';
+      el('totalMin').textContent = '0';
+      el('totalPoints').textContent = '0';
+      setStatus('Datos limpiados.');
+      redraw();
+      saveState();
     }
 
-    valid.push({
-      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + idx),
-      name: String(name),
-      lat,
-      lng,
-      pdfKey: (r.pdf || r.croquis || '').trim(),
-      pdfId: ''
-    });
-  });
+    function validateCsvRows(rows) {
+      const valid = [];
+      const errors = [];
 
-  return { valid, errors };
-}
+      rows.forEach((r, idx) => {
+        const name = r.name || r.nombre || r.title || '';
+        const latRaw = r.lat || r.latitude || r.latitud;
+        const lngRaw = r.lng || r.lon || r.long || r.longitude || r.longitud;
+        const lat = parseFloat(latRaw);
+        const lng = parseFloat(lngRaw);
 
-async function loadCsv(file) {
-  try {
-    showProgress(true, 10);
-    const text = await file.text();
+        if (!name) {
+          errors.push(`Fila ${idx + 2}: falta nombre.`);
+          return;
+        }
+        if (!isFinite(lat) || !isFinite(lng)) {
+          errors.push(`Fila ${idx + 2}: coordenadas inválidas.`);
+          return;
+        }
 
-    const parsed = Papa.parse(text, {
-      header: true,
-      skipEmptyLines: true,
-      dynamicTyping: false
-    });
-
-    if (parsed.errors && parsed.errors.length) {
-      setStatus('Error CSV: ' + parsed.errors[0].message);
-      showProgress(false);
-      return;
-    }
-
-    const { valid, errors } = validateCsvRows(parsed.data || []);
-    points = valid;
-    routeOrder = [];
-    currentPos = null;
-    updateTotals();
-    saveState();
-    redraw();
-
-    if (errors.length) {
-      setStatus(`CSV cargado con ${valid.length} válidos y ${errors.length} errores. Primer error: ${errors[0]}`);
-    } else {
-      setStatus(`CSV cargado: ${valid.length} puntos.`);
-    }
-
-    showProgress(false);
-  } catch (err) {
-    showProgress(false);
-    setStatus('Error al leer CSV: ' + err.message);
-  }
-}
-
-async function loadZip(file) {
-  try {
-    showProgress(true, 10);
-    const buf = await file.arrayBuffer();
-
-    let data;
-    try {
-      data = await shp(buf);
-    } catch (e) {
-      const zip = await JSZip.loadAsync(buf);
-      let shpFile = null, dbfFile = null, shxFile = null;
-
-      zip.forEach((path, f) => {
-        const p = path.toLowerCase();
-        if (p.endsWith('.shp')) shpFile = f;
-        if (p.endsWith('.dbf')) dbfFile = f;
-        if (p.endsWith('.shx')) shxFile = f;
+        valid.push({
+          id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + idx),
+          name: String(name),
+          lat,
+          lng,
+          pdfKey: (r.pdf || r.croquis || '').trim(),
+          pdfId: ''
+        });
       });
 
-      if (!shpFile) throw new Error('No se encontró .shp en el ZIP');
-
-      data = await shp({
-        shp: await shpFile.async('arraybuffer'),
-        dbf: dbfFile ? await dbfFile.async('arraybuffer') : null,
-        shx: shxFile ? await shxFile.async('arraybuffer') : null
-      });
+      return { valid, errors };
     }
 
-    const feats = Array.isArray(data) ? data : [data];
-    let out = [];
+    async function loadCsv(file) {
+      try {
+        showProgress(true, 10);
+        const text = await file.text();
+        const parsed = Papa.parse(text, {
+          header: true,
+          skipEmptyLines: true,
+          dynamicTyping: false
+        });
 
-    feats.forEach(layer => {
-      if (layer && layer.type === 'FeatureCollection') out.push(...layer.features);
-      else if (layer && layer.features) out.push(...layer.features);
-      else if (layer && layer.type === 'Feature') out.push(layer);
-    });
+        if (parsed.errors && parsed.errors.length) {
+          setStatus('Error CSV: ' + parsed.errors[0].message);
+          showProgress(false);
+          return;
+        }
 
-    const candidates = out.filter(f => f && f.geometry && f.geometry.type === 'Point');
-    points = candidates.map((f, i) => {
-      const c = f.geometry.coordinates;
-      const props = f.properties || {};
-      const name = props.name || props.nombre || props.NOMBRE || props.id || `Punto ${i + 1}`;
-      return {
-        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + i),
-        name: String(name),
-        lat: c[1],
-        lng: c[0],
-        pdfKey: String(name),
-        pdfId: ''
-      };
-    }).filter(p => isFinite(p.lat) && isFinite(p.lng));
+        const { valid, errors } = validateCsvRows(parsed.data || []);
+        points = valid;
+        routeOrder = [];
+        currentPos = null;
+        updateTotals();
+        saveState();
+        redraw();
 
-    routeOrder = [];
-    updateTotals();
-    saveState();
-    redraw();
-    setStatus(`Shapefile cargado: ${points.length} puntos. Solo se procesan geometrías Point.`);
+        if (errors.length) {
+          setStatus(`CSV cargado con ${valid.length} válidos y ${errors.length} errores. Primer error: ${errors[0]}`);
+        } else {
+          setStatus(`CSV cargado: ${valid.length} puntos.`);
+        }
 
-    showProgress(false);
-  } catch (err) {
-    showProgress(false);
-    setStatus('Error al importar ZIP/SHP: ' + err.message);
-  }
-}
+        showProgress(false);
+      } catch (err) {
+        showProgress(false);
+        setStatus('Error al leer CSV: ' + err.message);
+      }
+    }
 
-function bindEvents() {
-  const inputZip = el('inputZip');
-  const inputPdf = el('inputPdf');
-  const btnGps = el('btnGps');
-  const btnRuta = el('btnRuta');
-  const btnExport = el('btnExport');
-  const btnReset = el('btnReset');
-  const closeModal = el('closeModal');
-  const modal = el('modal');
+    async function loadZip(file) {
+      try {
+        showProgress(true, 10);
+        const buf = await file.arrayBuffer();
 
-  inputZip.addEventListener('change', e => {
-    const f = e.target.files[0];
-    if (!f) return;
-    const ext = f.name.toLowerCase();
-    if (ext.endsWith('.csv')) loadCsv(f);
-    else if (ext.endsWith('.zip')) loadZip(f);
-    else setStatus('Sube un CSV o ZIP válido.');
-  });
+        let data;
+        try {
+          data = await shp(buf);
+        } catch (e) {
+          const zip = await JSZip.loadAsync(buf);
+          let shpFile = null, dbfFile = null, shxFile = null;
 
-  inputPdf.addEventListener('change', e => handlePdfFiles(e.target.files));
-  btnGps.addEventListener('click', startGps);
-  btnRuta.addEventListener('click', calcRoute);
-  btnExport.addEventListener('click', exportCsv);
-  btnReset.addEventListener('click', resetAll);
-  closeModal.addEventListener('click', closePdf);
+          zip.forEach((path, f) => {
+            const p = path.toLowerCase();
+            if (p.endsWith('.shp')) shpFile = f;
+            if (p.endsWith('.dbf')) dbfFile = f;
+            if (p.endsWith('.shx')) shxFile = f;
+          });
 
-  modal.addEventListener('click', e => {
-    if (e.target.id === 'modal') closePdf();
-  });
+          if (!shpFile) throw new Error('No se encontró .shp en el ZIP');
 
-  window.addEventListener('beforeunload', () => {
-    stopGps();
-    saveState();
-  });
-}
+          data = await shp({
+            shp: await shpFile.async('arraybuffer'),
+            dbf: dbfFile ? await dbfFile.async('arraybuffer') : null,
+            shx: shxFile ? await shxFile.async('arraybuffer') : null
+          });
+        }
 
-document.addEventListener('DOMContentLoaded', () => {
-  initMap();
-  bindEvents();
-  loadState();
-  updateTotals();
-  renderList();
-  redraw();
-  setStatus('Listo. Sube ZIP/CSV y PDFs.');
-});
-</script>
+        const features = Array.isArray(data) ? data.flatMap(x => x.features || x) : (data.features || []);
+        const pts = [];
 
-</body>
-</html>
+        features.forEach((f, i) => {
+          if (!f || !f.geometry) return;
+
+          const props = f.properties || {};
+          const name = props.name || props.nombre || props.NOMBRE || props.id || `Punto ${i + 1}`;
+
+          if (f.geometry.type === 'Point') {
+            const c = f.geometry.coordinates;
+            if (Array.isArray(c) && c.length >= 2 && isFinite(c[0]) && isFinite(c[1])) {
+              pts.push({
+                id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + i),
+                name: String(name),
+                lat: c[1],
+                lng: c[0],
+                pdfKey: String(name),
+                pdfId: ''
+              });
+            }
+          } else if (f.geometry.type === 'MultiPoint') {
+            f.geometry.coordinates.forEach((c, j) => {
+              if (Array.isArray(c) && c.length >= 2 && isFinite(c[0]) && isFinite(c[1])) {
+                pts.push({
+                  id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + i + j),
+                  name: `${name} ${j + 1}`,
+                  lat: c[1],
+                  lng: c[0],
+                  pdfKey: String(name),
+                  pdfId: ''
+                });
+              }
+            });
+          }
+        });
+
+        points = pts;
+        routeOrder = [];
+        currentPos = null;
+        updateTotals();
+        saveState();
+        redraw();
+        setStatus(`Shapefile cargado: ${points.length} puntos.`);
+        showProgress(false);
+      } catch (err) {
+        showProgress(false);
+        setStatus('Error al importar ZIP/SHP: ' + err.message);
+      }
+    }
+
+    function handlePdfFiles(files) {
+      Array.from(files).forEach(file => {
+        if (file.size > 40 * 1024 * 1024) {
+          setStatus(`PDF demasiado grande: ${file.name}`);
+          return;
+        }
+        const key = file.name.replace(/.pdf$/i, '');
+        pdfBlobs[key] = file;
+        pdfBlobs[`${key}:${file.size}:${file.lastModified}`] = file;
+      });
+      setStatus('PDF(s) cargados.');
+    }
+
+    async function openPdfFor(key, uid = '') {
+      const file = pdfBlobs[uid] || pdfBlobs[key] || pdfBlobs[String(key).replace(/.pdf$/i, '')];
+      if (!file) {
+        setStatus('No hay PDF asociado a ese punto.');
+        return;
+      }
+
+      const modal = el('modal');
+      const wrap = el('pdfWrap');
+      wrap.innerHTML = '';
+      el('pdfTitle').textContent = key || 'Croquis';
+      modal.style.display = 'block';
+
+      const reader = new FileReader();
+      reader.onload = async function() {
+        try {
+          showProgress(true, 5);
+          const typedarray = new Uint8Array(this.result);
+          const pdf = await pdfjsLib.getDocument({ data: typedarray }).prom
