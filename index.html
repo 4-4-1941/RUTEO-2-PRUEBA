@@ -340,4 +340,42 @@ Centro Poblado Nuevo,Amazonas,Chachapoyas,Ramón Castilla,-6.2100,-77.8700</text
                     this.pdfDoc = pdf;
                     this.pdfTotalPages = pdf.numPages;
                     this.pdfPageNum = 1;
-                  
+                    this.renderPagina();
+                }).catch(() => {
+                    document.getElementById('pdf-error').innerText = '❌ No se pudo cargar el PDF.';
+                });
+            },
+
+            renderPagina: function() {
+                if (!this.pdfDoc) return;
+                const canvas = document.getElementById('pdf-canvas');
+                this.pdfDoc.getPage(this.pdfPageNum).then((page) => {
+                    const viewport = page.getViewport({ scale: 1.5 });
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport });
+                    document.getElementById('pdf-page-info').textContent = `${this.pdfPageNum} / ${this.pdfTotalPages}`;
+                    document.getElementById('pdf-prev').disabled = this.pdfPageNum <= 1;
+                    document.getElementById('pdf-next').disabled = this.pdfPageNum >= this.pdfTotalPages;
+                    document.getElementById('pdf-error').innerText = '';
+                });
+            },
+
+            cambiarPagina: function(delta) {
+                const n = this.pdfPageNum + delta;
+                if (n >= 1 && n <= this.pdfTotalPages) { this.pdfPageNum = n; this.renderPagina(); }
+            },
+
+            cerrarPDF: function() {
+                document.getElementById('pdf-modal').classList.remove('active');
+                this.pdfDoc = null;
+                const canvas = document.getElementById('pdf-canvas');
+                canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+                document.getElementById('pdf-error').innerText = '';
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => App.init());
+    </script>
+</body>
+</html>
