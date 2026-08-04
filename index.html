@@ -705,4 +705,86 @@
         try {
           showProgress(true, 5);
           const typedarray = new Uint8Array(this.result);
-          const pdf = await pdfjsLib.getDocument({ data: typedarray }).prom
+          const pdf = await pdfjsLib.getDocument({ data: typedarray }).promise;
+          const maxPages = Math.min(pdf.numPages, 20);
+
+          activeRenderTasks = [];
+
+          for (let i = 1; i <= maxPages; i++) {
+            if (modal.style.display === 'none') break;
+            const page = await pdf.getPage(i);
+            const viewport = page.getViewport({ scale: 1.4 });
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            wrap.appendChild(canvas);
+
+            const task = page.render({ canvasContext: ctx, viewport });
+            activeRenderTasks.push(task);
+            await task.promise;
+            showProgress(true, Math.round((i / maxPages) * 100));
+          }
+
+          if (pdf.numPages > maxPages) {
+            const note = document.createElement('div');
+            note.className = 'item';
+            note.textContent = `Vista limitada a ${maxPages} páginas de ${pdf.numPages}.`;
+            wrap.appendChild(note);
+          }
+
+          showProgress(false);
+        } catch (err) {
+          showProgress(false);
+          setStatus('Error al abrir PDF: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function closePdf() {
+      el('modal').style.display = 'none';
+      el('pdfWrap').innerHTML = '';
+      activeRenderTasks.forEach(t => { try { t.cancel(); } catch (_) {} });
+      activeRenderTasks = [];
+      showProgress(false);
+    }
+
+    window.__openPdf = openPdfFor;
+
+    function bindEvents() {
+      el('inputZip').addEventListener('change', e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const ext = f.name.toLowerCase();
+        if (ext.endsWith('.csv')) loadCsv(f);
+        else if (ext.endsWith('.zip')) loadZip(f);
+        else setStatus('Sube un CSV o ZIP válido.');
+      });
+
+      el('inputPdf').addEventListener('change', e => handlePdfFiles(e.target.files));
+      el('btnGps').addEventListener('click', startGps);
+      el('btnRuta').addEventListener('click', calcRoute);
+      el('btnExport').addEventListener('click', exportCsv);
+      el('btnReset').addEventListener('click', resetAll);
+      el('closeModal').addEventListener('click', closePdf);
+      el('modal').addEventListener('click', e => { if (e.target.id === 'modal') closePdf(); });
+
+      window.addEventListener('beforeunload', () => {
+        stopGps();
+        saveState();
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initMap();
+      bindEvents();
+      loadState();
+      updateTotals();
+      renderList();
+      redraw();
+      setStatus('Listo. Sube ZIP/CSV y PDFs.');
+    });
+  </script>
+</body>
+</html>
