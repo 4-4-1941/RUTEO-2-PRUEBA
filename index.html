@@ -11,7 +11,6 @@
     <style>
         :root {
             --primary: #1976d2;
-            --primary-dark: #115293;
             --success: #2e7d32;
             --danger: #d32f2f;
             --bg-color: #f5f5f5;
@@ -35,7 +34,6 @@
             color: var(--text);
         }
 
-        /* Cabecera */
         .app-header {
             position: absolute;
             top: 0;
@@ -66,7 +64,6 @@
             padding: 4px 8px;
         }
 
-        /* Mapa */
         #map {
             width: 100%;
             height: 100%;
@@ -74,7 +71,6 @@
             z-index: 1;
         }
 
-        /* Panel Desplegable */
         .panel {
             position: absolute;
             top: 56px;
@@ -158,13 +154,17 @@
 
         .file-name {
             font-size: 0.8rem;
-            color: #666;
+            color: var(--danger);
             display: block;
             margin-bottom: 8px;
             word-break: break-all;
+            font-weight: 500;
         }
 
-        /* Lista de Puntos */
+        .file-name.loaded {
+            color: var(--success);
+        }
+
         .points-list {
             max-height: 250px;
             overflow-y: auto;
@@ -211,7 +211,6 @@
 
         .hidden { display: none !important; }
 
-        /* Modal de PDF */
         .modal {
             position: fixed;
             top: 0;
@@ -286,7 +285,6 @@
             height: auto;
         }
 
-        /* Toast de Alertas */
         .toast-container {
             position: fixed;
             bottom: 20px;
@@ -315,7 +313,6 @@
 </head>
 <body>
 
-    <!-- Cabecera -->
     <header class="app-header">
         <h1>Ruteo Epidemiológico</h1>
         <div class="header-actions">
@@ -323,11 +320,9 @@
         </div>
     </header>
 
-    <!-- Mapa Principal -->
     <main id="map"></main>
 
-    <!-- Panel Lateral de Gestión -->
-    <aside id="side-panel" class="panel closed">
+    <aside id="side-panel" class="panel">
         <div class="panel-header">
             <h2>Gestión de Campo</h2>
             <button id="btn-close-panel" class="btn-close">×</button>
@@ -339,7 +334,7 @@
                 <div class="form-group">
                     <label for="file-zip" class="btn-file">📁 Subir ZIP (Shapefile / CSV)</label>
                     <input type="file" id="file-zip" accept=".zip,.csv" hidden>
-                    <span id="file-zip-name" class="file-name">Ningún archivo seleccionado</span>
+                    <span id="file-zip-name" class="file-name">Ningún archivo cargado</span>
                 </div>
                 <div class="form-group">
                     <label for="file-pdf" class="btn-file">📄 Subir Croquis (PDF)</label>
@@ -360,7 +355,7 @@
             <section class="card">
                 <h3>3. Listado de Visitas</h3>
                 <div id="points-container" class="points-list">
-                    <p class="placeholder-text" style="padding:10px; color:#666;">Cargue un archivo ZIP o CSV para ver los puntos.</p>
+                    <p style="padding:10px; color:#666;">Cargue un archivo ZIP o CSV para ver los puntos.</p>
                 </div>
             </section>
 
@@ -370,7 +365,6 @@
         </div>
     </aside>
 
-    <!-- Visor Modal de PDF -->
     <div id="pdf-modal" class="modal hidden">
         <div class="modal-content">
             <div class="modal-header">
@@ -390,10 +384,9 @@
         </div>
     </div>
 
-    <!-- Contenedor de Alertas -->
     <div id="toast-container" class="toast-container"></div>
 
-    <!-- Librerías Externas por CDN -->
+    <!-- Librerías Externas -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -403,7 +396,7 @@
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     </script>
 
-    <!-- Lógica de Funcionamiento -->
+    <!-- Lógica de Operacionalidad -->
     <script>
         let map;
         let currentPos = null;
@@ -416,8 +409,6 @@
 
         let pdfDoc = null;
         let pageNum = 1;
-        let pageRendering = false;
-        let pageNumPending = null;
         let scale = 1.5;
         let canvas, ctx;
 
@@ -441,7 +432,7 @@
             });
 
             map = L.map('map', {
-                center: [-12.0464, -77.0428], // Lima por defecto
+                center: [-12.0464, -77.0428],
                 zoom: 13,
                 layers: [osm, ineiWMS]
             });
@@ -452,11 +443,7 @@
         }
 
         function initGPS() {
-            if (!navigator.geolocation) {
-                showToast("Geolocalización no soportada en este navegador.", "error");
-                return;
-            }
-
+            if (!navigator.geolocation) return;
             navigator.geolocation.watchPosition(
                 (position) => {
                     const lat = position.coords.latitude;
@@ -480,9 +467,7 @@
                         accuracyCircle.setRadius(accuracy);
                     }
                 },
-                (error) => {
-                    console.warn("GPS warning: ", error.message);
-                },
+                (error) => { console.warn("GPS warning: ", error.message); },
                 { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
             );
         }
@@ -507,7 +492,10 @@
         async function handleZipUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
-            document.getElementById('file-zip-name').textContent = file.name;
+            
+            const nameSpan = document.getElementById('file-zip-name');
+            nameSpan.textContent = file.name;
+            nameSpan.className = "file-name loaded";
 
             try {
                 if (file.name.endsWith('.zip')) {
@@ -563,7 +551,11 @@
         async function handlePdfUpload(event) {
             const files = event.target.files;
             if (!files.length) return;
-            document.getElementById('file-pdf-name').textContent = `${files.length} PDF(s) seleccionados`;
+            
+            const names = Array.from(files).map(f => f.name).join(', ');
+            const nameSpan = document.getElementById('file-pdf-name');
+            nameSpan.textContent = names;
+            nameSpan.className = "file-name loaded";
 
             for (let file of files) {
                 pdfFiles[file.name.toLowerCase()] = await file.arrayBuffer();
@@ -571,7 +563,7 @@
 
             points.forEach(p => { if (!p.pdfName) p.pdfName = matchPdf(p.name); });
             renderPointsList();
-            showToast("Croquis PDF cargados.", "success");
+            showToast(`${files.length} croquis PDF cargados.`, "success");
         }
 
         function matchPdf(name) {
@@ -593,7 +585,9 @@
 
                 let content = `<b>${p.name}</b><br>Estado: ${p.visited ? 'Visitado' : 'Pendiente'}<br>`;
                 if (p.pdfName) {
-                    content += `<button onclick="window.openPdfModal('${p.pdfName}')" style="margin-top:5px; background:#1976d2; color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">Ver croquis</button>`;
+                    content += `<button onclick="window.openPdfModal('${p.pdfName}')" style="margin-top:5px; background:#1976d2; color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">Ver croquis: ${p.pdfName}</button>`;
+                } else {
+                    content += `<span style="color:#d32f2f; font-size:0.8rem;">Sin croquis asociado</span>`;
                 }
                 marker.bindPopup(content);
                 markersLayer.addLayer(marker);
@@ -614,10 +608,11 @@
                 div.innerHTML = `
                     <div>
                         <strong>${idx + 1}. ${p.name}</strong>
+                        ${p.pdfName ? `<br><small style="color:#1976d2;">📄 ${p.pdfName}</small>` : '<br><small style="color:#d32f2f;">Sin PDF</small>'}
                         ${p.distanceFromPrev ? `<br><small>Distancia: ${p.distanceFromPrev} m</small>` : ''}
                     </div>
                     <div class="point-actions">
-                        <button class="btn-pdf" onclick="window.openPdfModal('${p.pdfName}')" ${!p.pdfName ? 'disabled style="opacity:0.4"' : ''}>📄</button>
+                        <button class="btn-pdf" onclick="window.openPdfModal('${p.pdfName}')" ${!p.pdfName ? 'disabled style="opacity:0.4"' : ''} title="Ver Croquis">📄</button>
                         <button class="btn-check ${p.visited ? 'active' : ''}" onclick="window.toggleVisited(${p.id})">✔</button>
                     </div>
                 `;
@@ -627,7 +622,7 @@
 
         function calculateOptimalRoute() {
             if (points.length === 0) {
-                showToast("No hay puntos para rutar.", "error");
+                showToast("Primero cargue un archivo ZIP o CSV con puntos.", "error");
                 return;
             }
 
@@ -690,7 +685,7 @@
 
         window.openPdfModal = function(pdfName) {
             if (!pdfName || !pdfFiles[pdfName]) {
-                showToast("Croquis PDF no disponible.", "error");
+                showToast("Croquis PDF no disponible o no asociado.", "error");
                 return;
             }
             document.getElementById('pdf-modal-title').textContent = `Croquis: ${pdfName}`;
