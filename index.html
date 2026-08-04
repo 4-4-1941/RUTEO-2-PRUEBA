@@ -1,265 +1,55 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Ruteo epidemiológico en campo</title>
-
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-
-<style>
-  html, body {
-    height: 100%;
-    margin: 0;
-    font-family: Arial, sans-serif;
-    background: #f4f7fb;
-  }
-
-  #app {
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
-  }
-
-  header {
-    background: #123a5a;
-    color: white;
-    padding: 10px 12px;
-    font-size: 16px;
-    font-weight: 700;
-  }
-
-  .toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 10px;
-    background: #eaf0f6;
-  }
-
-  button, .filebtn {
-    border: none;
-    border-radius: 10px;
-    padding: 12px 14px;
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  button {
-    background: #1f6feb;
-    color: white;
-  }
-
-  button.secondary { background: #2f855a; }
-  button.warn { background: #d97706; }
-  button.gray { background: #64748b; }
-
-  .filebtn {
-    background: #0f766e;
-    color: white;
-    display: inline-block;
-  }
-
-  .filebtn input {
-    display: none;
-  }
-
-  #status {
-    padding: 10px 12px;
-    background: white;
-    color: #1f2937;
-    border-top: 1px solid #dbe3ea;
-    border-bottom: 1px solid #dbe3ea;
-    min-height: 20px;
-  }
-
-  #main {
-    display: flex;
-    flex: 1;
-    min-height: 0;
-  }
-
-  #map {
-    flex: 1;
-    min-height: 45vh;
-  }
-
-  #side {
-    width: 360px;
-    max-width: 100%;
-    background: white;
-    border-left: 1px solid #dbe3ea;
-    display: flex;
-    flex-direction: column;
-  }
-
-  #summary {
-    padding: 10px 12px;
-    border-bottom: 1px solid #e5e7eb;
-    font-size: 14px;
-    line-height: 1.45;
-  }
-
-  #list {
-    overflow: auto;
-    padding: 8px;
-  }
-
-  .item {
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
-    padding: 10px;
-    margin-bottom: 8px;
-    background: #fafafa;
-  }
-
-  .item.done {
-    background: #ecfdf5;
-  }
-
-  .item h4 {
-    margin: 0 0 6px 0;
-    font-size: 15px;
-  }
-
-  .item p {
-    margin: 0 0 8px 0;
-    font-size: 13px;
-    color: #374151;
-  }
-
-  .row {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .small {
-    padding: 8px 10px;
-    font-size: 13px;
-    border-radius: 9px;
-  }
-
-  #modal {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,.65);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    z-index: 2000;
-    padding: 14px;
-  }
-
-  #modalContent {
-    background: white;
-    width: min(95vw, 1100px);
-    height: min(92vh, 900px);
-    border-radius: 14px;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-
-  #modalBar {
-    padding: 10px;
-    background: #123a5a;
-    color: white;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-  }
-
-  #pdfWrap {
-    flex: 1;
-    overflow: auto;
-    background: #333;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    padding: 10px;
-  }
-
-  canvas {
-    max-width: 100%;
-    height: auto;
-    background: white;
-    margin-bottom: 12px;
-  }
-
-  .legend {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    font-size: 13px;
-    margin-top: 6px;
-  }
-
-  .dot {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    display: inline-block;
-    vertical-align: middle;
-    margin-right: 6px;
-  }
-
-  .blue { background: #2563eb; }
-  .red { background: #dc2626; }
-  .green { background: #16a34a; }
-
-  @media (max-width: 900px) {
-    #main { flex-direction: column; }
-    #side {
-      width: 100%;
-      height: 42vh;
-      border-left: none;
-      border-top: 1px solid #dbe3ea;
-    }
-    #map { height: 58vh; }
-  }
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ruteo epidemiológico</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <style>
+    body{margin:0;font-family:system-ui,Arial;background:#f4f7fb;color:#111}
+    #top{padding:12px;display:flex;flex-wrap:wrap;gap:8px;background:#fff;border-bottom:1px solid #d9e2ef;position:sticky;top:0;z-index:10}
+    .filebtn,.btn{border:0;border-radius:10px;padding:10px 14px;background:#2563eb;color:#fff;font-weight:600}
+    .gray{background:#64748b}
+    .secondary{background:#0f766e}
+    .filebtn input{display:none}
+    #map{height:42vh}
+    #status{padding:10px 12px;font-size:14px;background:#eef4ff;border-bottom:1px solid #d9e2ef}
+    #stats{display:flex;gap:12px;flex-wrap:wrap;padding:10px 12px;background:#fff;border-bottom:1px solid #d9e2ef}
+    #list{padding:12px;display:grid;gap:10px}
+    .item{background:#fff;border:1px solid #d9e2ef;border-radius:14px;padding:12px}
+    .item.done{opacity:.72;border-color:#86efac}
+    .item h4{margin:0 0 6px}
+    .row{display:flex;gap:8px;flex-wrap:wrap}
+    .small{padding:8px 10px;border:0;border-radius:10px;background:#2563eb;color:#fff}
+    #modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.7);z-index:50;align-items:center;justify-content:center;padding:12px}
+    #modalContent{background:#fff;width:min(980px,100%);max-height:92vh;overflow:auto;border-radius:16px}
+    #modalBar{display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid #d9e2ef}
+    #pdfWrap{padding:12px;display:grid;gap:12px}
+    #pdfWrap canvas{width:100%;height:auto;border:1px solid #e2e8f0;border-radius:8px}
+  </style>
 </head>
 <body>
-<div id="app">
-  <header>Ruteo epidemiológico en campo</header>
 
-  <div class="toolbar">
-    <label class="filebtn">Subir ZIP/CSV
-      <input id="inputZip" type="file" accept=".zip,.csv" />
-    </label>
-
-    <label class="filebtn">Subir PDF
-      <input id="inputPdf" type="file" accept="application/pdf,.pdf" multiple />
-    </label>
-
-    <button id="btnGps">Activar GPS</button>
-    <button id="btnRuta" class="secondary">Calcular ruta 🔁</button>
-    <button id="btnExport" class="warn">Exportar 📤</button>
-    <button id="btnReset" class="gray">Limpiar</button>
-  </div>
-
-  <div id="status">Listo para cargar archivos.</div>
-
-  <div id="main">
-    <div id="map"></div>
-
-    <aside id="side">
-      <div id="summary">
-        <div><strong>Total:</strong> <span id="totalKm">0.00</span> km</div>
-        <div><strong>Tiempo estimado:</strong> <span id="totalMin">0</span> min</div>
-        <div class="legend">
-          <span><span class="dot blue"></span>GPS</span>
-          <span><span class="dot red"></span>Pendiente</span>
-          <span><span class="dot green"></span>Visitado</span>
-        </div>
-      </div>
-      <div id="list"></div>
-    </aside>
-  </div>
+<div id="top">
+  <label class="filebtn">Subir ZIP/CSV
+    <input id="inputZip" type="file" accept=".zip,.csv" />
+  </label>
+  <label class="filebtn">Subir PDF
+    <input id="inputPdf" type="file" accept="application/pdf,.pdf" multiple />
+  </label>
+  <button id="btnGps" class="btn">Activar GPS</button>
+  <button id="btnRuta" class="btn secondary">Calcular ruta</button>
+  <button id="btnExport" class="btn gray">Exportar CSV</button>
+  <button id="btnReset" class="btn gray">Limpiar</button>
 </div>
+
+<div id="status">Listo.</div>
+<div id="stats">
+  <div>Kilómetros: <b id="totalKm">0.00</b></div>
+  <div>Minutos: <b id="totalMin">0</b></div>
+</div>
+<div id="map"></div>
+<div id="list"></div>
 
 <div id="modal">
   <div id="modalContent">
@@ -269,108 +59,44 @@
     </div>
     <div id="pdfWrap"></div>
   </div>
-        </div>
+</div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-<script src="https://unpkg.com/shpjs@latest/dist/shp.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-
 <script>
-pdfjsLib.GlobalWorkerOptions.workerSrc =
-  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+let map, points=[], routeOrder=[], currentPos=null, gpsMarker=null, visited={}, pointLayers={}, pdfBlobs={};
 
-let map, baseOSM, baseINEI, gpsMarker, routeLine;
-let points = [];
-let routeOrder = [];
-let currentPos = null;
-let pdfBlobs = {};
-let visited = {};
-let pointLayers = {};
-
-const el = id => document.getElementById(id);
-const setStatus = msg => el('status').textContent = msg;
-
-function escapeHtml(s){
-  return String(s || '').replace(/[&<>"]/g, m => ({
-    '&':'&amp;',
-    '<':'&lt;',
-    '>':'&gt;',
-    '"':'&quot;'
-  }[m]));
-}
-
-function hav(lat1, lon1, lat2, lon2){
-  const R = 6371;
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-    Math.sin(dLon / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(a));
-}
+function el(id){ return document.getElementById(id); }
+function setStatus(t){ el('status').textContent=t; }
+function hav(a,b,c,d){ const R=6371, toRad=x=>x*Math.PI/180, dLat=toRad(c-a), dLng=toRad(d-b); const s=Math.sin(dLat/2)**2+Math.cos(toRad(a))*Math.cos(toRad(c))*Math.sin(dLng/2)**2; return 2*R*Math.asin(Math.sqrt(s)); }
 
 function initMap(){
-  map = L.map('map').setView([-12.0464, -77.0428], 12);
-
-  baseOSM = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: 'OpenStreetMap'
-  }).addTo(map);
-
-  baseINEI = L.tileLayer.wms('https://ide.inei.gob.pe/geoserver/ows', {
-    layers: '',
-    format: 'image/png',
-    transparent: true,
-    version: '1.1.1',
-    attribution: 'INEI'
-  });
-
-  L.control.layers(
-    { 'OpenStreetMap': baseOSM, 'INEI WMS': baseINEI },
-    {}
-  ).addTo(map);
+  map = L.map('map').setView([14.6349,-90.5069],7);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 }
 
 function redraw(){
-  Object.values(pointLayers).forEach(m => m.remove());
-  pointLayers = {};
+  Object.values(pointLayers).forEach(layer=>layer.remove());
+  pointLayers={};
 
-  points.forEach(p => {
+  if(window._routeLine){ window._routeLine.remove(); window._routeLine=null; }
+
+  const line=[];
+  (routeOrder.length ? routeOrder : points).forEach((p, i) => {
     const done = !!visited[p.id];
-    const marker = L.circleMarker([p.lat, p.lng], {
-      radius: 9,
-      color: done ? '#16a34a' : '#dc2626',
-      fillColor: done ? '#16a34a' : '#dc2626',
-      fillOpacity: 0.9
-    }).addTo(map);
-
-    marker.bindPopup(`
-      <strong>${escapeHtml(p.name)}</strong><br>
-      ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}<br>
-      <button onclick="openPdfFor('${p.pdfKey || ''}')">Ver croquis</button>
-    `);
-
-    marker.on('click', () => renderList());
-    pointLayers[p.id] = marker;
+    const c = done ? '#16a34a' : '#dc2626';
+    const m = L.circleMarker([p.lat,p.lng],{radius:9,color:c,fillColor:c,fillOpacity:1}).addTo(map);
+    m.bindPopup(`<b>${p.name}</b><br>${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}<br><button onclick="openPdfFor('${p.pdfKey || p.name}')">Ver croquis</button>`);
+    pointLayers[p.id]=m;
+    line.push([p.lat,p.lng]);
   });
 
-  if(routeLine){
-    routeLine.remove();
-    routeLine = null;
-  }
-
-  if(routeOrder.length){
-    const latlngs = (currentPos ? [[currentPos.lat, currentPos.lng]] : [])
-      .concat(routeOrder.map(p => [p.lat, p.lng]));
-
-    routeLine = L.polyline(latlngs, {
-      color: '#111827',
-      weight: 4
-    }).addTo(map);
-
-    map.fitBounds(routeLine.getBounds().pad(0.2));
+  if(line.length > 1){
+    window._routeLine = L.polyline(line,{color:'#2563eb',weight:4}).addTo(map);
+    map.fitBounds(window._routeLine.getBounds().pad(0.2));
+  }else if(line.length===1){
+    map.setView(line[0],14);
   }
 
   renderList();
@@ -379,31 +105,25 @@ function redraw(){
 function renderList(){
   const box = el('list');
   box.innerHTML = '';
+  const src = routeOrder.length ? routeOrder : points;
 
-  if(!routeOrder.length){
-    box.innerHTML = '<div class="item">Sin ruta calculada todavía.</div>';
+  if(!src.length){
+    box.innerHTML = '<div class="item">Sin datos cargados.</div>';
     return;
   }
 
-  routeOrder.forEach((p, idx) => {
+  src.forEach((p, idx) => {
     const done = !!visited[p.id];
-    const d = currentPos
-      ? hav(currentPos.lat, currentPos.lng, p.lat, p.lng).toFixed(2)
-      : '—';
-
+    const dist = currentPos ? hav(currentPos.lat,currentPos.lng,p.lat,p.lng).toFixed(2) : '—';
     box.innerHTML += `
       <div class="item ${done ? 'done' : ''}">
-        <h4>${idx + 1}. ${escapeHtml(p.name)}</h4>
-        <p>
-          Lat ${p.lat.toFixed(6)} | Lng ${p.lng.toFixed(6)}<br>
-          Dist. parcial: ${d} km
-        </p>
-        <div class="row">
-          <button class="small" onclick="toggleVisited('${p.id}')">
-            ${done ? 'Desmarcar' : '✔ Visitado'}
-          </button>
+        <h4>${idx + 1}. ${p.name}</h4>
+        <div>Lat ${p.lat.toFixed(6)} | Lng ${p.lng.toFixed(6)}</div>
+        <div>Dist. parcial: ${dist} km</div>
+        <div class="row" style="margin-top:8px">
+          <button class="small" onclick="toggleVisited('${p.id}')">${done ? 'Desmarcar' : '✔ Visitado'}</button>
           <button class="small gray" onclick="focusPoint('${p.id}')">Ver en mapa</button>
-          <button class="small secondary" onclick="openPdfFor('${p.pdfKey || ''}')">Ver croquis</button>
+          <button class="small secondary" onclick="openPdfFor('${p.pdfKey || p.name}')">Ver croquis</button>
         </div>
       </div>
     `;
@@ -411,327 +131,58 @@ function renderList(){
 }
 
 function focusPoint(id){
-  const p = points.find(x => x.id === id);
-  if(p){
-    map.setView([p.lat, p.lng], 17);
-    pointLayers[id]?.openPopup();
-  }
+  const p = points.find(x=>x.id===id);
+  if(p){ map.setView([p.lat,p.lng],17); pointLayers[id]?.openPopup(); }
 }
 
-function toggleVisited(id){
-  visited[id] = !visited[id];
-  redraw();
-}
+function toggleVisited(id){ visited[id]=!visited[id]; redraw(); }
 
-async function openPdfFor(key){
-  const blob = pdfBlobs[key];
-  if(!blob){
-    setStatus('No hay PDF asociado a este punto.');
-    return;
-  }
-
-  const modal = el('modal');
-  const wrap = el('pdfWrap');
-  el('pdfTitle').textContent = key || 'Croquis';
-  wrap.innerHTML = '';
-  modal.style.display = 'flex';
-
-  const pdf = await pdfjsLib.getDocument(URL.createObjectURL(blob)).promise;
-
-  for(let i = 1; i <= pdf.numPages; i++){
-    const page = await pdf.getPage(i);
-    const viewport = page.getViewport({ scale: 1.4 });
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    canvas.width = viewport.width;
-    canvas.height = viewport.height;
-    wrap.appendChild(canvas);
-    await page.render({ canvasContext: ctx, viewport }).promise;
-  }
-}
-
-function closeModal(){
-  el('modal').style.display = 'none';
-  el('pdfWrap').innerHTML = '';
-}
-</script>
-<script>
-async function loadZipOrCsv(file){
-  try{
-    const name = file.name.toLowerCase();
-
-    if(name.endsWith('.csv')){
-      const text = await file.text();
-      const parsed = Papa.parse(text, {
-        header: true,
-        skipEmptyLines: true
-      });
-
-      points = parsed.data
-        .map((r, i) => ({
-          id: String(i + 1),
-          name: r.name || r.nombre || `Punto ${i + 1}`,
-          lat: parseFloat(r.lat || r.latitude || r.latitud),
-          lng: parseFloat(r.lng || r.lon || r.long || r.longitude || r.longitud),
-          pdfKey: r.pdf || r.croquis || ''
-        }))
-        .filter(p => isFinite(p.lat) && isFinite(p.lng));
-
-      setStatus(`CSV cargado: ${points.length} puntos.`);
-      redraw();
-      return;
-    }
-
-    const buf = await file.arrayBuffer();
-
-    let data;
-    try{
-      data = await shp(buf);
-    }catch(e){
-      const zip = await JSZip.loadAsync(buf);
-      let shpFile = null, dbfFile = null, shxFile = null;
-
-      zip.forEach((path, f) => {
-        const p = path.toLowerCase();
-        if(p.endsWith('.shp')) shpFile = f;
-        if(p.endsWith('.dbf')) dbfFile = f;
-        if(p.endsWith('.shx')) shxFile = f;
-      });
-
-      if(!shpFile) throw new Error('No se encontró .shp en el ZIP');
-
-      data = await shp({
-        shp: await shpFile.async('arraybuffer'),
-        dbf: dbfFile ? await dbfFile.async('arraybuffer') : null,
-        shx: shxFile ? await shxFile.async('arraybuffer') : null
-      });
-    }
-
-    const feats = Array.isArray(data) ? data : [data];
-    let out = [];
-
-    feats.forEach(layer => {
-      if(layer && layer.type === 'FeatureCollection') out.push(...layer.features);
-      else if(layer && layer.features) out.push(...layer.features);
-      else if(layer && layer.type === 'Feature') out.push(layer);
-    });
-
-    points = out.map((f, i) => {
-      const c = f.geometry && f.geometry.type === 'Point' ? f.geometry.coordinates : null;
-      const name = f.properties?.name || f.properties?.nombre || f.properties?.NOMBRE || f.properties?.id || `Punto ${i + 1}`;
-
-      return {
-        id: String(i + 1),
-        name,
-        lat: c ? c[1] : NaN,
-        lng: c ? c[0] : NaN,
-        pdfKey: name
-      };
-    }).filter(p => isFinite(p.lat) && isFinite(p.lng));
-
-    setStatus(`Shapefile cargado: ${points.length} puntos.`);
-    redraw();
-  }catch(err){
-    console.error(err);
-    setStatus('Error al cargar archivo: ' + err.message);
-  }
-}
-
-function handlePdfFiles(files){
-  Array.from(files).forEach(file => {
-    const key = file.name.replace(/.pdf$/i, '');
-    pdfBlobs[key] = file;
-  });
-
-  setStatus(`${Object.keys(pdfBlobs).length} PDF(s) cargado(s).`);
-}
-
-document.getElementById('inputZip').addEventListener('change', e => {
-  if(e.target.files[0]) loadZipOrCsv(e.target.files[0]);
-});
-
-document.getElementById('inputPdf').addEventListener('change', e => {
-  handlePdfFiles(e.target.files);
-});
-</script>
-<script>
 function startGps(){
-  if(!navigator.geolocation){
-    setStatus('El dispositivo no soporta geolocalización.');
-    return;
-  }
-
-  setStatus('Solicitando permisos de GPS...');
-
+  if(!navigator.geolocation){ setStatus('Este navegador no soporta GPS.'); return; }
+  setStatus('Solicitando GPS...');
   navigator.geolocation.watchPosition(
     pos => {
-      currentPos = {
-        lat: pos.coords.latitude,
-        lng: pos.coords.longitude
-      };
-
+      currentPos = {lat: pos.coords.latitude, lng: pos.coords.longitude};
       if(!gpsMarker){
-        gpsMarker = L.circleMarker([currentPos.lat, currentPos.lng], {
-          radius: 10,
-          color: '#2563eb',
-          fillColor: '#2563eb',
-          fillOpacity: 1
-        }).addTo(map).bindPopup('Mi posición');
-      } else {
-        gpsMarker.setLatLng([currentPos.lat, currentPos.lng]);
-      }
-
-      map.setView([currentPos.lat, currentPos.lng], 16);
+        gpsMarker = L.circleMarker([currentPos.lat,currentPos.lng],{radius:10,color:'#2563eb',fillColor:'#2563eb',fillOpacity:1}).addTo(map).bindPopup('Mi posición');
+      }else gpsMarker.setLatLng([currentPos.lat,currentPos.lng]);
+      map.setView([currentPos.lat,currentPos.lng],16);
       setStatus(`GPS activo: ${currentPos.lat.toFixed(6)}, ${currentPos.lng.toFixed(6)}`);
+      renderList();
     },
-    err => {
-      setStatus('Error GPS: ' + err.message);
-    },
-    {
-      enableHighAccuracy: true,
-      maximumAge: 3000,
-      timeout: 10000
-    }
+    err => setStatus('Error GPS: ' + err.message),
+    {enableHighAccuracy:true, maximumAge:3000, timeout:10000}
   );
 }
 
 function calcRoute(){
-  if(!currentPos){
-    setStatus('Primero activa el GPS.');
-    return;
-  }
-
-  if(!points.length){
-    setStatus('No hay puntos cargados.');
-    return;
-  }
-
+  if(!currentPos){ setStatus('Activa el GPS primero.'); return; }
+  if(!points.length){ setStatus('No hay puntos cargados.'); return; }
   const remaining = points.slice();
   routeOrder = [];
-  let cursor = { lat: currentPos.lat, lng: currentPos.lng };
+  let cursor = {lat: currentPos.lat, lng: currentPos.lng};
   let total = 0;
-
   while(remaining.length){
-    remaining.sort((a, b) =>
-      hav(cursor.lat, cursor.lng, a.lat, a.lng) - hav(cursor.lat, cursor.lng, b.lat, b.lng)
-    );
-
+    remaining.sort((a,b)=>hav(cursor.lat,cursor.lng,a.lat,a.lng)-hav(cursor.lat,cursor.lng,b.lat,b.lng));
     const next = remaining.shift();
-    next.partial = hav(cursor.lat, cursor.lng, next.lat, next.lng);
-    total += next.partial;
+    total += hav(cursor.lat,cursor.lng,next.lat,next.lng);
     routeOrder.push(next);
-    cursor = { lat: next.lat, lng: next.lng };
+    cursor = {lat: next.lat, lng: next.lng};
   }
-
   el('totalKm').textContent = total.toFixed(2);
-  el('totalMin').textContent = Math.round((total * 1000) / 80);
-
+  el('totalMin').textContent = Math.round((total*1000)/80);
   setStatus('Ruta optimizada por cercanía local.');
   redraw();
 }
 
 function exportCsv(){
-  if(!routeOrder.length){
-    setStatus('No hay ruta para exportar.');
-    return;
-  }
-
+  const src = routeOrder.length ? routeOrder : points;
+  if(!src.length){ setStatus('No hay datos para exportar.'); return; }
   const rows = [['orden','nombre_punto','latitud','longitud','estado']];
-
-  routeOrder.forEach((p, i) => {
-    rows.push([
-      i + 1,
-      p.name,
-      p.lat,
-      p.lng,
-      visited[p.id] ? 'visitado' : 'pendiente'
-    ]);
-  });
-
-  const csv = rows.map(r =>
-    r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')
-  ).join('
+  src.forEach((p,i)=>rows.push([i+1,p.name,p.lat,p.lng,visited[p.id] ? 'visitado' : 'pendiente']));
+  const csv = rows.map(r => r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('
 ');
-
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'ruteo_epidemiologico.csv';
-  a.click();
-}
-</script>
-<script>
-function renderList(){
-  const box = el('list');
-  box.innerHTML = '';
-
-  if(!routeOrder.length){
-    box.innerHTML = '<div class="item">Sin ruta calculada todavía.</div>';
-    return;
-  }
-
-  routeOrder.forEach((p, idx) => {
-    const done = !!visited[p.id];
-    const d = currentPos
-      ? hav(currentPos.lat, currentPos.lng, p.lat, p.lng).toFixed(2)
-      : '—';
-
-    box.innerHTML += `
-      <div class="item ${done ? 'done' : ''}">
-        <h4>${idx + 1}. ${escapeHtml(p.name)}</h4>
-        <p>
-          Lat ${p.lat.toFixed(6)} | Lng ${p.lng.toFixed(6)}<br>
-          Dist. parcial: ${d} km
-        </p>
-        <div class="row">
-          <button class="small" onclick="toggleVisited('${p.id}')">
-            ${done ? 'Desmarcar' : '✔ Visitado'}
-          </button>
-          <button class="small gray" onclick="focusPoint('${p.id}')">Ver en mapa</button>
-          <button class="small secondary" onclick="openPdfFor('${p.pdfKey || ''}')">Ver croquis</button>
-        </div>
-      </div>
-    `;
-  });
-}
-
-function focusPoint(id){
-  const p = points.find(x => x.id === id);
-  if(p){
-    map.setView([p.lat, p.lng], 17);
-    pointLayers[id]?.openPopup();
-  }
-}
-
-function toggleVisited(id){
-  visited[id] = !visited[id];
-  redraw();
-}
-
-function exportCsv(){
-  if(!routeOrder.length){
-    setStatus('No hay ruta para exportar.');
-    return;
-  }
-
-  const rows = [['orden','nombre_punto','latitud','longitud','estado']];
-
-  routeOrder.forEach((p, i) => {
-    rows.push([
-      i + 1,
-      p.name,
-      p.lat,
-      p.lng,
-      visited[p.id] ? 'visitado' : 'pendiente'
-    ]);
-  });
-
-  const csv = rows.map(r =>
-    r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')
-  ).join('
-');
-
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'ruteo_epidemiologico.csv';
@@ -739,41 +190,150 @@ function exportCsv(){
 }
 
 function resetAll(){
-  points = [];
-  routeOrder = [];
-  currentPos = null;
-  visited = {};
-  pdfBlobs = {};
-  el('list').innerHTML = '';
-  el('totalKm').textContent = '0.00';
-  el('totalMin').textContent = '0';
+  points=[]; routeOrder=[]; currentPos=null; visited={}; pdfBlobs={}; pointLayers={};
+  el('list').innerHTML=''; el('totalKm').textContent='0.00'; el('totalMin').textContent='0';
   setStatus('Datos limpiados.');
   redraw();
-
-  if(gpsMarker){
-    gpsMarker.remove();
-    gpsMarker = null;
-  }
+  if(gpsMarker){ gpsMarker.remove(); gpsMarker=null; }
 }
-</script>
-<script>
-document.getElementById('btnGps').addEventListener('click', startGps);
-document.getElementById('btnRuta').addEventListener('click', calcRoute);
-document.getElementById('btnExport').addEventListener('click', exportCsv);
-document.getElementById('btnReset').addEventListener('click', resetAll);
 
-document.getElementById('closeModal').addEventListener('click', closeModal);
+function handlePdfFiles(files){
+  Array.from(files).forEach(file => {
+    const key = file.name.replace(/.pdf$/i, '');
+    pdfBlobs[key] = file;
+  });
+  setStatus(`${Object.keys(pdfBlobs).length} PDF(s) cargado(s).`);
+}
 
-document.getElementById('modal').addEventListener('click', e => {
-  if(e.target.id === 'modal') closeModal();
-});
+async function openPdfFor(key){
+  const blob = pdfBlobs[key] || pdfBlobs[String(key).replace(/.pdf$/i,'')];
+  if(!blob){ setStatus('No hay PDF asociado a este punto.'); return; }
 
-window.openPdfFor = openPdfFor;
-window.toggleVisited = toggleVisited;
-window.focusPoint = focusPoint;
+  const modal = el('modal');
+  const wrap = el('pdfWrap');
+  el('pdfTitle').textContent = key || 'Croquis';
+  wrap.innerHTML = '';
+  modal.style.display = 'flex';
 
-initMap();
-setStatus('Listo. Cargue ZIP/CSV y PDF(s).');
+  const reader = new FileReader();
+  reader.onload = async function(){
+    try{
+      const typedarray = new Uint8Array(this.result);
+      const pdf = await pdfjsLib.getDocument(typedarray).promise;
+      for(let i = 1; i <= pdf.numPages; i++){
+        const page = await pdf.getPage(i);
+        const viewport = page.getViewport({ scale: 1.4 });
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        wrap.appendChild(canvas);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+      }
+    }catch(err){
+      setStatus('Error al abrir PDF: ' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(blob);
+}
 </script>
 </body>
 </html>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://unpkg.com/shpjs@latest/dist/shp.min.js"></script>
+
+<script>
+async function loadZip(file){
+  const buf = await file.arrayBuffer();
+
+  let data;
+  try{
+    data = await shp(buf);
+  }catch(e){
+    const zip = await JSZip.loadAsync(buf);
+    let shpFile = null, dbfFile = null, shxFile = null;
+
+    zip.forEach((path, f) => {
+      const p = path.toLowerCase();
+      if(p.endsWith('.shp')) shpFile = f;
+      if(p.endsWith('.dbf')) dbfFile = f;
+      if(p.endsWith('.shx')) shxFile = f;
+    });
+
+    if(!shpFile) throw new Error('No se encontró .shp en el ZIP');
+
+    data = await shp({
+      shp: await shpFile.async('arraybuffer'),
+      dbf: dbfFile ? await dbfFile.async('arraybuffer') : null,
+      shx: shxFile ? await shxFile.async('arraybuffer') : null
+    });
+  }
+
+  const feats = Array.isArray(data) ? data : [data];
+  let out = [];
+
+  feats.forEach(layer => {
+    if(layer && layer.type === 'FeatureCollection') out.push(...layer.features);
+    else if(layer && layer.features) out.push(...layer.features);
+    else if(layer && layer.type === 'Feature') out.push(layer);
+  });
+
+  points = out.map((f, i) => {
+    const c = f.geometry && f.geometry.type === 'Point' ? f.geometry.coordinates : null;
+    const name = f.properties?.name || f.properties?.nombre || f.properties?.NOMBRE || f.properties?.id || `Punto ${i + 1}`;
+    return { id: String(i + 1), name, lat: c ? c[1] : NaN, lng: c ? c[0] : NaN, pdfKey: name };
+  }).filter(p => isFinite(p.lat) && isFinite(p.lng));
+
+  setStatus(`Shapefile cargado: ${points.length} puntos.`);
+  redraw();
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://unpkg.com/shpjs@latest/dist/shp.min.js"></script>
+
+<script>
+async function loadZip(file){
+  const buf = await file.arrayBuffer();
+
+  let data;
+  try{
+    data = await shp(buf);
+  }catch(e){
+    const zip = await JSZip.loadAsync(buf);
+    let shpFile = null, dbfFile = null, shxFile = null;
+
+    zip.forEach((path, f) => {
+      const p = path.toLowerCase();
+      if(p.endsWith('.shp')) shpFile = f;
+      if(p.endsWith('.dbf')) dbfFile = f;
+      if(p.endsWith('.shx')) shxFile = f;
+    });
+
+    if(!shpFile) throw new Error('No se encontró .shp en el ZIP');
+
+    data = await shp({
+      shp: await shpFile.async('arraybuffer'),
+      dbf: dbfFile ? await dbfFile.async('arraybuffer') : null,
+      shx: shxFile ? await shxFile.async('arraybuffer') : null
+    });
+  }
+
+  const feats = Array.isArray(data) ? data : [data];
+  let out = [];
+
+  feats.forEach(layer => {
+    if(layer && layer.type === 'FeatureCollection') out.push(...layer.features);
+    else if(layer && layer.features) out.push(...layer.features);
+    else if(layer && layer.type === 'Feature') out.push(layer);
+  });
+
+  points = out.map((f, i) => {
+    const c = f.geometry && f.geometry.type === 'Point' ? f.geometry.coordinates : null;
+    const name = f.properties?.name || f.properties?.nombre || f.properties?.NOMBRE || f.properties?.id || `Punto ${i + 1}`;
+    return { id: String(i + 1), name, lat: c ? c[1] : NaN, lng: c ? c[0] : NaN, pdfKey: name };
+  }).filter(p => isFinite(p.lat) && isFinite(p.lng));
+
+  setStatus(`Shapefile cargado: ${points.length} puntos.`);
+  redraw();
+}
+</script>
