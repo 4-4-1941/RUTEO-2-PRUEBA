@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Ruteo Epidemiológico de Campo</title>
-    
+
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    
+
     <style>
         :root {
             --primary: #1976d2;
@@ -200,6 +200,7 @@
         .btn-check { background-color: #e0e0e0; color: #333; }
         .btn-check.active { background-color: var(--success); color: white; }
         .btn-pdf { background-color: #e3f2fd; color: var(--primary); }
+        .btn-pdf:disabled { opacity: 0.4; cursor: not-allowed; }
 
         .stats-box {
             background: #e3f2fd;
@@ -309,6 +310,25 @@
         }
         .toast.error { background-color: var(--danger); }
         .toast.success { background-color: var(--success); }
+        .toast.warning { background-color: #ed6c02; }
+
+        /* Aviso persistente cuando la app corre en file:// (sin servidor).
+           El GPS del navegador no funciona en ese modo por razones de
+           seguridad del propio Chrome, así que avisamos de inmediato. */
+        #protocol-warning {
+            position: absolute;
+            top: 60px;
+            left: 8px;
+            right: 8px;
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            color: #664d03;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            z-index: 1500;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+        }
     </style>
 </head>
 <body>
@@ -322,12 +342,15 @@
 
     <main id="map"></main>
 
+    <!-- Aviso de protocolo file:// (se muestra/oculta por JS) -->
+    <div id="protocol-warning" class="hidden"></div>
+
     <aside id="side-panel" class="panel">
         <div class="panel-header">
             <h2>Gestión de Campo</h2>
             <button id="btn-close-panel" class="btn-close">×</button>
         </div>
-        
+
         <div class="panel-body">
             <section class="card">
                 <h3>1. Carga de Insumos</h3>
@@ -386,11 +409,12 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <!-- Librerías Externas -->
+    <!-- Librerías Externas (todas con versión fija: usar "@latest" es riesgoso
+         porque una actualización de la librería puede romper la app sin aviso) -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <script src="https://unpkg.com/shpjs@latest/dist/shp.js"></script>
+    <script src="https://unpkg.com/shpjs@4.0.4/dist/shp.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script>
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -398,6 +422,30 @@
 
     <!-- Lógica de Operacionalidad -->
     <script>
+        /* =====================================================================
+           NOTA DE LA CORRECCIÓN (léeme):
+           El archivo original no funcionaba principalmente por DOS causas
+           confirmadas al depurar:
+
+           1) La capa WMS de INEI apuntaba a "https://ide.inei.gob.pe/geoserver/wms",
+              una URL que devuelve error 404 (no existe / fue reubicada). Como esa
+              capa se cargaba encima del mapa base (OpenStreetMap) desde el inicio,
+              sus miles de tiles fallidos tapaban visualmente el mapa que sí
+              funcionaba debajo, dando la sensación de que "la app no cargaba".
+              Se reemplazó por "https://maps.inei.gob.pe/geoserver/T10Limites/wms",
+              que es el servidor GeoServer real y vigente de INEI (verificado).
+              Además, ahora INEI se agrega como capa OPCIONAL (el usuario la
+              activa desde el control de capas), y OpenStreetMap queda como capa
+              base visible desde el primer segundo.
+
+           2) El GPS (navigator.geolocation) requiere un "contexto seguro":
+              HTTPS, o el propio localhost. Si este archivo se abre haciendo
+              doble clic (protocolo "file://"), Chrome bloquea la geolocalización
+              silenciosamente. Antes, ese fallo solo se veía en la consola
+              (console.warn) y el usuario no se enteraba de nada. Ahora se
+              muestra un aviso visible en pantalla explicando cómo solucionarlo.
+           ===================================================================== */
+
         let map;
         let currentPos = null;
         let points = [];
@@ -413,9 +461,28 @@
         let canvas, ctx;
 
         document.addEventListener('DOMContentLoaded', () => {
+            checkProtocol();
             initMap();
             initUI();
         });
+
+        // Avisa de inmediato si el GPS no va a funcionar por el protocolo actual.
+        function checkProtocol() {
+            const isSecure = location.protocol === 'https:' ||
+                              location.hostname === 'localhost' ||
+                              location.hostname === '127.0.0.1';
+            if (!isSecure) {
+                const box = document.getElementById('protocol-warning');
+                box.innerHTML =
+                    '⚠️ <strong>GPS no disponible en este modo.</strong> ' +
+                    'Abriste el archivo directamente (file://) y Chrome bloquea la ' +
+                    'ubicación en ese caso. Para que el GPS funcione, sirve la carpeta ' +
+                    'con un servidor local, por ejemplo: <code>python -m http.server 8000</code> ' +
+                    'y abre <code>http://localhost:8000</code>. Mientras tanto, la ruta se ' +
+                    'calculará usando el primer punto del listado como origen.';
+                box.classList.remove('hidden');
+            }
+        }
 
         function initMap() {
             const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -423,27 +490,49 @@
                 attribution: '© OpenStreetMap'
             });
 
-            const ineiWMS = L.tileLayer.wms('https://ide.inei.gob.pe/geoserver/wms', {
-                layers: 'inei:cartografia_base',
+            // URL corregida y verificada: el geoserver real de INEI vive en
+            // maps.inei.gob.pe (no ide.inei.gob.pe). Se usa el workspace
+            // "T10Limites" con el límite distrital como capa de referencia.
+            const ineiWMS = L.tileLayer.wms('https://maps.inei.gob.pe/geoserver/T10Limites/wms', {
+                layers: 'T10Limites:ig_distrito',
                 format: 'image/png',
                 transparent: true,
                 version: '1.1.0',
-                attribution: '© INEI Perú'
+                attribution: '© INEI Perú',
+                opacity: 0.6
+            });
+
+            // Si aun así la capa INEI fallara (mantenimiento del servidor, etc.),
+            // avisamos una sola vez en vez de dejar tiles rotos silenciosos.
+            let ineiWarned = false;
+            ineiWMS.on('tileerror', () => {
+                if (!ineiWarned) {
+                    ineiWarned = true;
+                    showToast('No se pudo cargar la capa INEI (servidor no responde). El mapa base de OpenStreetMap sigue funcionando.', 'warning');
+                }
             });
 
             map = L.map('map', {
                 center: [-12.0464, -77.0428],
                 zoom: 13,
-                layers: [osm, ineiWMS]
+                layers: [osm] // OSM siempre visible desde el inicio; INEI es opcional
             });
 
-            L.control.layers({ "INEI (WMS) + OSM": ineiWMS, "OpenStreetMap": osm }).addTo(map);
+            // OSM como capa base única; INEI como superposición activable.
+            L.control.layers(
+                { "OpenStreetMap": osm },
+                { "Límites INEI (WMS)": ineiWMS }
+            ).addTo(map);
+
             markersLayer.addTo(map);
             initGPS();
         }
 
         function initGPS() {
-            if (!navigator.geolocation) return;
+            if (!navigator.geolocation) {
+                showToast('Este navegador no soporta geolocalización.', 'error');
+                return;
+            }
             navigator.geolocation.watchPosition(
                 (position) => {
                     const lat = position.coords.latitude;
@@ -461,13 +550,22 @@
                         }).addTo(map);
 
                         map.setView(currentPos, 16);
+                        showToast('GPS activo: ubicación detectada.', 'success');
                     } else {
                         gpsMarker.setLatLng(currentPos);
                         accuracyCircle.setLatLng(currentPos);
                         accuracyCircle.setRadius(accuracy);
                     }
                 },
-                (error) => { console.warn("GPS warning: ", error.message); },
+                (error) => {
+                    // Antes esto solo iba a la consola (console.warn) y el usuario
+                    // nunca se enteraba de que el GPS había fallado. Ahora se avisa
+                    // en pantalla con el motivo exacto.
+                    console.warn("GPS warning: ", error.message);
+                    let msg = 'No se pudo obtener el GPS: ' + error.message;
+                    if (error.code === 1) msg = 'Permiso de ubicación denegado. Revisa los permisos del sitio en Chrome.';
+                    showToast(msg, 'error');
+                },
                 { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
             );
         }
@@ -487,22 +585,42 @@
             document.getElementById('btn-close-modal').addEventListener('click', closeModal);
             document.getElementById('pdf-prev').addEventListener('click', () => { if (pageNum > 1) { pageNum--; renderPage(pageNum); } });
             document.getElementById('pdf-next').addEventListener('click', () => { if (pdfDoc && pageNum < pdfDoc.numPages) { pageNum++; renderPage(pageNum); } });
+
+            // Delegación de eventos para los botones generados dinámicamente
+            // (lista de puntos). Esto evita el uso de onclick="..." con texto
+            // interpolado, que se rompe si un nombre de punto o de PDF contiene
+            // una comilla simple (por ejemplo "Comunidad Nueva Esperanza's").
+            document.getElementById('points-container').addEventListener('click', (ev) => {
+                const pdfBtn = ev.target.closest('.btn-pdf');
+                if (pdfBtn && !pdfBtn.disabled) {
+                    openPdfModal(pdfBtn.dataset.pdfname);
+                    return;
+                }
+                const checkBtn = ev.target.closest('.btn-check');
+                if (checkBtn) {
+                    toggleVisited(Number(checkBtn.dataset.id));
+                }
+            });
         }
 
         async function handleZipUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
-            
+
             const nameSpan = document.getElementById('file-zip-name');
             nameSpan.textContent = file.name;
             nameSpan.className = "file-name loaded";
 
             try {
-                if (file.name.endsWith('.zip')) {
+                if (file.name.toLowerCase().endsWith('.zip')) {
+                    if (typeof shp !== 'function') {
+                        showToast('La librería shpjs no cargó (revisa tu conexión a internet).', 'error');
+                        return;
+                    }
                     const arrayBuffer = await file.arrayBuffer();
                     const geojson = await shp(arrayBuffer);
                     const features = Array.isArray(geojson) ? geojson.flatMap(g => g.features) : geojson.features;
-                    
+
                     points = [];
                     features.forEach((feat, index) => {
                         if (feat.geometry && feat.geometry.type === 'Point') {
@@ -514,11 +632,11 @@
                     });
 
                     if (points.length === 0) {
-                        showToast("El Shapefile no contiene puntos válidos.", "error");
+                        showToast("El Shapefile no contiene puntos válidos (solo se admiten geometrías de tipo Punto).", "error");
                         return;
                     }
                     finishPointLoading();
-                } else if (file.name.endsWith('.csv')) {
+                } else if (file.name.toLowerCase().endsWith('.csv')) {
                     Papa.parse(file, {
                         header: true,
                         skipEmptyLines: true,
@@ -531,13 +649,24 @@
                                 visited: false,
                                 pdfName: matchPdf(row.name || row.NOMBRE || '')
                             })).filter(p => !isNaN(p.lat) && !isNaN(p.lng));
+
+                            if (points.length === 0) {
+                                showToast("El CSV no tiene columnas lat/lng (o LATITUD/LONGITUD) válidas.", "error");
+                                return;
+                            }
                             finishPointLoading();
+                        },
+                        error: (err) => {
+                            console.error(err);
+                            showToast("Error leyendo el CSV: " + err.message, "error");
                         }
                     });
+                } else {
+                    showToast("Formato no soportado. Sube un .zip o un .csv.", "error");
                 }
             } catch (err) {
                 console.error(err);
-                showToast("Error procesando archivo espacial.", "error");
+                showToast("Error procesando archivo espacial: " + err.message, "error");
             }
         }
 
@@ -551,7 +680,7 @@
         async function handlePdfUpload(event) {
             const files = event.target.files;
             if (!files.length) return;
-            
+
             const names = Array.from(files).map(f => f.name).join(', ');
             const nameSpan = document.getElementById('file-pdf-name');
             nameSpan.textContent = names;
@@ -562,17 +691,30 @@
             }
 
             points.forEach(p => { if (!p.pdfName) p.pdfName = matchPdf(p.name); });
+            renderPointsOnMap();
             renderPointsList();
             showToast(`${files.length} croquis PDF cargados.`, "success");
         }
 
+        // Empareja un nombre de punto con el archivo PDF más parecido.
+        // Compara ambos lados (nombre del PDF sin extensión vs. nombre del
+        // punto) en las dos direcciones, para tolerar tanto
+        // "croquis_puntoA.pdf" como "puntoA_croquis.pdf".
         function matchPdf(name) {
-            const clean = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+            const clean = (s) => s.toLowerCase().replace(/\.pdf$/, '').replace(/[^a-z0-9]/g, '');
+            const cleanName = clean(name);
+            if (!cleanName) return singleFallback();
+
             for (let pdfName in pdfFiles) {
-                if (pdfName.replace(/[^a-z0-9]/g, '').includes(clean)) return pdfName;
+                const cleanPdf = clean(pdfName);
+                if (cleanPdf.includes(cleanName) || cleanName.includes(cleanPdf)) return pdfName;
             }
-            const keys = Object.keys(pdfFiles);
-            return keys.length === 1 ? keys[0] : null;
+            return singleFallback();
+
+            function singleFallback() {
+                const keys = Object.keys(pdfFiles);
+                return keys.length === 1 ? keys[0] : null;
+            }
         }
 
         function renderPointsOnMap() {
@@ -583,13 +725,27 @@
                     radius: 7, fillColor: color, color: '#fff', weight: 2, opacity: 1, fillOpacity: 1
                 });
 
-                let content = `<b>${p.name}</b><br>Estado: ${p.visited ? 'Visitado' : 'Pendiente'}<br>`;
+                const popupDiv = document.createElement('div');
+                const title = document.createElement('b');
+                title.textContent = p.name;
+                popupDiv.appendChild(title);
+                popupDiv.appendChild(document.createElement('br'));
+                popupDiv.appendChild(document.createTextNode('Estado: ' + (p.visited ? 'Visitado' : 'Pendiente')));
+                popupDiv.appendChild(document.createElement('br'));
+
                 if (p.pdfName) {
-                    content += `<button onclick="window.openPdfModal('${p.pdfName}')" style="margin-top:5px; background:#1976d2; color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">Ver croquis: ${p.pdfName}</button>`;
+                    const btn = document.createElement('button');
+                    btn.textContent = 'Ver croquis: ' + p.pdfName;
+                    btn.style.cssText = 'margin-top:5px; background:#1976d2; color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;';
+                    btn.addEventListener('click', () => openPdfModal(p.pdfName));
+                    popupDiv.appendChild(btn);
                 } else {
-                    content += `<span style="color:#d32f2f; font-size:0.8rem;">Sin croquis asociado</span>`;
+                    const span = document.createElement('span');
+                    span.style.cssText = 'color:#d32f2f; font-size:0.8rem;';
+                    span.textContent = 'Sin croquis asociado';
+                    popupDiv.appendChild(span);
                 }
-                marker.bindPopup(content);
+                marker.bindPopup(popupDiv);
                 markersLayer.addLayer(marker);
             });
         }
@@ -605,19 +761,40 @@
             points.forEach((p, idx) => {
                 const div = document.createElement('div');
                 div.className = `point-item ${p.visited ? 'visited' : ''}`;
-                div.innerHTML = `
-                    <div>
-                        <strong>${idx + 1}. ${p.name}</strong>
-                        ${p.pdfName ? `<br><small style="color:#1976d2;">📄 ${p.pdfName}</small>` : '<br><small style="color:#d32f2f;">Sin PDF</small>'}
-                        ${p.distanceFromPrev ? `<br><small>Distancia: ${p.distanceFromPrev} m</small>` : ''}
-                    </div>
-                    <div class="point-actions">
-                        <button class="btn-pdf" onclick="window.openPdfModal('${p.pdfName}')" ${!p.pdfName ? 'disabled style="opacity:0.4"' : ''} title="Ver Croquis">📄</button>
-                        <button class="btn-check ${p.visited ? 'active' : ''}" onclick="window.toggleVisited(${p.id})">✔</button>
-                    </div>
-                `;
+
+                const info = document.createElement('div');
+                info.innerHTML =
+                    `<strong>${idx + 1}. ${escapeHtml(p.name)}</strong>` +
+                    (p.pdfName ? `<br><small style="color:#1976d2;">📄 ${escapeHtml(p.pdfName)}</small>` : '<br><small style="color:#d32f2f;">Sin PDF</small>') +
+                    (p.distanceFromPrev ? `<br><small>Distancia: ${p.distanceFromPrev} m</small>` : '');
+
+                const actions = document.createElement('div');
+                actions.className = 'point-actions';
+
+                const pdfBtn = document.createElement('button');
+                pdfBtn.className = 'btn-pdf';
+                pdfBtn.title = 'Ver Croquis';
+                pdfBtn.textContent = '📄';
+                pdfBtn.disabled = !p.pdfName;
+                if (p.pdfName) pdfBtn.dataset.pdfname = p.pdfName;
+
+                const checkBtn = document.createElement('button');
+                checkBtn.className = 'btn-check' + (p.visited ? ' active' : '');
+                checkBtn.textContent = '✔';
+                checkBtn.dataset.id = p.id;
+
+                actions.appendChild(pdfBtn);
+                actions.appendChild(checkBtn);
+                div.appendChild(info);
+                div.appendChild(actions);
                 container.appendChild(div);
             });
+        }
+
+        function escapeHtml(str) {
+            const d = document.createElement('div');
+            d.textContent = str;
+            return d.innerHTML;
         }
 
         function calculateOptimalRoute() {
@@ -627,6 +804,10 @@
             }
 
             let start = currentPos || [points[0].lat, points[0].lng];
+            if (!currentPos) {
+                showToast('Sin señal GPS: se usará el primer punto del listado como origen.', 'warning');
+            }
+
             let unvisited = [...points];
             let ordered = [];
             let currentLoc = start;
@@ -674,16 +855,16 @@
             return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
         }
 
-        window.toggleVisited = function(id) {
+        function toggleVisited(id) {
             const pt = points.find(p => p.id === id);
             if (pt) {
                 pt.visited = !pt.visited;
                 renderPointsOnMap();
                 renderPointsList();
             }
-        };
+        }
 
-        window.openPdfModal = function(pdfName) {
+        function openPdfModal(pdfName) {
             if (!pdfName || !pdfFiles[pdfName]) {
                 showToast("Croquis PDF no disponible o no asociado.", "error");
                 return;
@@ -691,13 +872,21 @@
             document.getElementById('pdf-modal-title').textContent = `Croquis: ${pdfName}`;
             document.getElementById('pdf-modal').classList.remove('hidden');
 
-            pdfjsLib.getDocument({ data: pdfFiles[pdfName] }).promise.then((doc) => {
+            // pdfFiles guarda un ArrayBuffer; pdf.js "consume" (transfiere) el
+            // buffer al leerlo, así que si el mismo croquis se abre dos veces
+            // hay que pasarle una copia, o la segunda apertura fallaría.
+            const bufferCopy = pdfFiles[pdfName].slice(0);
+
+            pdfjsLib.getDocument({ data: bufferCopy }).promise.then((doc) => {
                 pdfDoc = doc;
                 document.getElementById('pdf-total-pages').textContent = pdfDoc.numPages;
                 pageNum = 1;
                 renderPage(pageNum);
+            }).catch((err) => {
+                console.error(err);
+                showToast('No se pudo abrir el PDF: ' + err.message, 'error');
             });
-        };
+        }
 
         function renderPage(num) {
             pdfDoc.getPage(num).then((page) => {
@@ -734,7 +923,7 @@
             toast.className = `toast ${type}`;
             toast.textContent = message;
             container.appendChild(toast);
-            setTimeout(() => toast.remove(), 3500);
+            setTimeout(() => toast.remove(), 4500);
         }
     </script>
 </body>
